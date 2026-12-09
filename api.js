@@ -29,7 +29,8 @@ function crearSesion(clave, persistente) {
 
 const errores = {
   incorrecto: "Usuario o contraseña incorrectos.",
-  ya_configurado: "El usuario y la contraseña ya se crearon y no se pueden volver a crear.",
+  usuario_existe: "Ese usuario ya existe. Elige otro nombre de usuario.",
+  usuario_malo: "El usuario debe tener de 3 a 30 letras o números, sin espacios.",
   datos_cortos: "El usuario necesita al menos 3 letras y la contraseña al menos 6.",
   sin_sesion: "Tu sesión ha caducado. Vuelve a entrar.",
   foto_grande: "La foto es demasiado grande.",

@@ -95,10 +95,9 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
   <form id="fCrear">
     <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="false" data-ir="pEntrar">Iniciar sesión</button><button type="button" role="tab" aria-selected="true">Registrarse</button></div>
     <h1>Registrarse</h1>
-    <p>Crea el usuario y la contraseña. Con ellos entrarás a este panel y a todos tus calendarios.</p>
-    <p class="bloqueado" id="yaReg" hidden><b>Ya hay un usuario registrado.</b> Solo se puede registrar uno, y es el que se usa para entrar al calendario. Ve a <b>Iniciar sesión</b>.</p>
-    <p class="aviso"><b>Ojo:</b> solo se pueden crear una vez. Apúntalos bien, porque luego no se pueden cambiar desde aquí.</p>
-    <label>Usuario<input id="cU" autocomplete="username" autocapitalize="none" minlength="3" required></label>
+    <p>Crea tu cuenta gratis. Con ella podrás hacer todos los calendarios que quieras.</p>
+    <p class="aviso"><b>Ojo:</b> el usuario y la contraseña son también los que tendrá que escribir quien abra tus calendarios. Apúntalos bien.</p>
+    <label>Usuario<input id="cU" autocomplete="username" autocapitalize="none" minlength="3" maxlength="30" pattern="[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ._\-]+" title="Solo letras, números, punto, guion y guion bajo, sin espacios" required><small style="font-weight:400;opacity:.7">De 3 a 30 letras o números, sin espacios.</small></label>
     <label>Contraseña<input id="cP" type="password" autocomplete="new-password" minlength="6" required></label>
     <label>Repite la contraseña<input id="cP2" type="password" autocomplete="new-password" minlength="6" required></label>
     <button class="btn" id="bCrear">Crear y entrar</button>
@@ -110,7 +109,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
   <form id="fEntrar">
     <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Iniciar sesión</button><button type="button" role="tab" aria-selected="false" data-ir="pCrear">Registrarse</button></div>
     <h1>Iniciar sesión</h1>
-    <p>Entra con tu usuario y tu contraseña.</p>
+    <p>Entra con tu usuario y tu contraseña. ¿No tienes cuenta? Pulsa <b>Registrarse</b>.</p>
     <label>Usuario<input id="eU" autocomplete="username" autocapitalize="none" required></label>
     <label>Contraseña<input id="eP" type="password" autocomplete="current-password" required></label>
     <button class="btn" id="bEntrar">Entrar</button>
@@ -121,6 +120,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
 <section id="pLista" hidden>
   <header>
     <h1>Mis calendarios</h1>
+    <span id="hola" style="font-weight:800;opacity:.85"></span>
     <a href="./">Ver calendario</a>
     <button class="btn sec peq" data-salir>Salir</button>
   </header>
@@ -147,7 +147,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
   <div class="dias" id="dias"></div>
 </section>
 
-<script src="api.js?v=3"></script>
+<script src="api.js?v=4"></script>
 <script>
 {
 const sesion=crearSesion('adviento-admin');
@@ -159,25 +159,18 @@ let pendiente={};      // foto nueva elegida y sin guardar
 
 function ver(p){for(const id of ['pCrear','pEntrar','pLista','pPanel'])$(id).hidden=id!==p}
 
-let registrado=false;
-function marcarRegistrado(v){
-  registrado=v;$('yaReg').hidden=!v;
-  $('fCrear').querySelectorAll('input,#bCrear').forEach(el=>el.disabled=v);
-  $('fCrear').querySelector('.aviso').hidden=v;
-}
 document.querySelectorAll('[data-ir]').forEach(b=>b.addEventListener('click',()=>{ver(b.dataset.ir);$('eCrear').textContent='';$('eEntrar').textContent=''}));
 async function inicio(){
   if(sesion.get()){ if(await cargar()) return; }
-  try{ const r=await rpc('adviento_estado'); marcarRegistrado(r); ver(r?'pEntrar':'pCrear'); }
-  catch(e){ ver('pEntrar'); $('eEntrar').textContent=textoError(e); }
+  ver('pEntrar');
 }
 
 $('fCrear').addEventListener('submit',async e=>{
   e.preventDefault();$('eCrear').textContent='';
   if($('cP').value!==$('cP2').value){$('eCrear').textContent='Las contraseñas no coinciden.';return}
   const b=$('bCrear');b.disabled=true;
-  try{ sesion.set(await rpc('adviento_configurar',{u:$('cU').value,p:$('cP').value})); await cargar(); }
-  catch(err){ $('eCrear').textContent=textoError(err); if(err.message==='ya_configurado'){ marcarRegistrado(true); $('eCrear').textContent=''; } }
+  try{ sesion.set(await rpc('adviento_registrar',{u:$('cU').value,p:$('cP').value})); $('cP').value=$('cP2').value=''; await cargar(); }
+  catch(err){ $('eCrear').textContent=textoError(err); }
   b.disabled=false;
 });
 
@@ -191,7 +184,7 @@ $('fEntrar').addEventListener('submit',async e=>{
 
 document.querySelectorAll('[data-salir]').forEach(b=>b.onclick=async()=>{
   if(document.querySelector('.d.sucio')&&!confirmarSalida())return;
-  const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}marcarRegistrado(true);ver('pEntrar')});
+  const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}ver('pEntrar')});
 function caducada(e){ if(e.message==='sin_sesion'){ sesion.borrar(); ver('pEntrar'); $('eEntrar').textContent=textoError(e); return true } return false }
 let avisado=false;
 function confirmarSalida(){ if(avisado){avisado=false;return true} avisado=true; alertaSucio(); return false }
@@ -199,7 +192,8 @@ function alertaSucio(){ const d=document.querySelector('.d.sucio'); if(d){ d.scr
 
 // ----- lista de calendarios
 async function cargar(){
-  try{ proyectos=await rpc('adviento_proyectos_lista',{t:sesion.get()})||[]; pintarLista(); ver('pLista'); return true }
+  try{ proyectos=await rpc('adviento_proyectos_lista',{t:sesion.get()})||[]; pintarLista();
+    rpc('adviento_yo',{t:sesion.get()}).then(n=>$('hola').textContent='Hola, '+n).catch(()=>{}); ver('pLista'); return true }
   catch(e){ sesion.borrar(); if(!caducada(e)){ver('pEntrar');$('eEntrar').textContent=textoError(e)} return false }
 }
 function pintarLista(){

@@ -180,7 +180,7 @@ main{position:relative;z-index:1;padding:10px 10px 0;display:flex;flex-direction
   </div>
 </div>
 
-<script src="api.js?v=3"></script>
+<script src="api.js?v=4"></script>
 <script>
 {
 const sesion=crearSesion("adviento-cal",true);
@@ -245,13 +245,6 @@ async function cargar(){
 }
 async function verLogin(msg=''){
   $('app').hidden=true;$('salir').hidden=true;$('sub').hidden=true;$('para').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg;
-  try{
-    if(!(await rpc('adviento_estado'))){
-      $('loginTxt').textContent='El calendario todavía se está preparando. ¡Vuelve pronto!';
-      $('formLogin').querySelectorAll('label,button').forEach(el=>el.hidden=true);
-      return;
-    }
-  }catch(e){}
   $('proyecto').focus();
 }
 $('formLogin').addEventListener('submit',async e=>{
