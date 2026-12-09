@@ -29,6 +29,11 @@ button,input,textarea{font:inherit}
 .aviso{background:#fff4d6;border:1px solid #f0d58a;border-radius:12px;padding:10px 12px;font-size:14px;text-align:left!important;opacity:1!important}
 label{display:grid;gap:4px;font-weight:800;font-size:15px}
 input{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--linea);background:#fff;color:var(--tinta);font-size:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#efe8d8;border-radius:999px;padding:4px;gap:4px}
+.tabs button{min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--tinta);font-weight:800;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--verde);color:#fff}
+.tabs button:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+.bloqueado{background:#fde6e9;border:1px solid #f2b6c0;border-radius:12px;padding:10px 12px;font-size:14px;text-align:left!important;opacity:1!important}
 .err{color:var(--rojo);font-weight:800;text-align:center;min-height:1.2em;font-size:15px}
 
 /* panel */
@@ -63,8 +68,10 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
 
 <section class="acceso" id="pCrear" hidden>
   <form id="fCrear">
-    <h1>Primera vez</h1>
+    <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="false" data-ir="pEntrar">Iniciar sesión</button><button type="button" role="tab" aria-selected="true">Registrarse</button></div>
+    <h1>Registrarse</h1>
     <p>Crea el usuario y la contraseña. Con ellos se entrará al calendario y a este panel.</p>
+    <p class="bloqueado" id="yaReg" hidden><b>Ya hay un usuario registrado.</b> Solo se puede registrar uno, y es el que se usa para entrar al calendario. Ve a <b>Iniciar sesión</b>.</p>
     <p class="aviso"><b>Ojo:</b> solo se pueden crear una vez. Apúntalos bien, porque luego no se pueden cambiar desde aquí.</p>
     <label>Usuario<input id="cU" autocomplete="username" autocapitalize="none" minlength="3" required></label>
     <label>Contraseña<input id="cP" type="password" autocomplete="new-password" minlength="6" required></label>
@@ -76,7 +83,8 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
 
 <section class="acceso" id="pEntrar" hidden>
   <form id="fEntrar">
-    <h1>Panel de admin</h1>
+    <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Iniciar sesión</button><button type="button" role="tab" aria-selected="false" data-ir="pCrear">Registrarse</button></div>
+    <h1>Iniciar sesión</h1>
     <p>Entra con el usuario y la contraseña del calendario.</p>
     <label>Usuario<input id="eU" autocomplete="username" autocapitalize="none" required></label>
     <label>Contraseña<input id="eP" type="password" autocomplete="current-password" required></label>
@@ -105,9 +113,16 @@ const pendiente={};      // foto nueva elegida y sin guardar
 
 function ver(p){for(const id of ['pCrear','pEntrar','pPanel'])$(id).hidden=id!==p}
 
+let registrado=false;
+function marcarRegistrado(v){
+  registrado=v;$('yaReg').hidden=!v;
+  $('fCrear').querySelectorAll('input,#bCrear').forEach(el=>el.disabled=v);
+  $('fCrear').querySelector('.aviso').hidden=v;
+}
+document.querySelectorAll('[data-ir]').forEach(b=>b.addEventListener('click',()=>{ver(b.dataset.ir);$('eCrear').textContent='';$('eEntrar').textContent=''}));
 async function inicio(){
   if(sesion.get()){ if(await cargar()) return; }
-  try{ ver((await rpc('adviento_estado'))?'pEntrar':'pCrear'); }
+  try{ const r=await rpc('adviento_estado'); marcarRegistrado(r); ver(r?'pEntrar':'pCrear'); }
   catch(e){ ver('pEntrar'); $('eEntrar').textContent=textoError(e); }
 }
 
@@ -116,7 +131,7 @@ $('fCrear').addEventListener('submit',async e=>{
   if($('cP').value!==$('cP2').value){$('eCrear').textContent='Las contraseñas no coinciden.';return}
   const b=$('bCrear');b.disabled=true;
   try{ sesion.set(await rpc('adviento_configurar',{u:$('cU').value,p:$('cP').value})); await cargar(); }
-  catch(err){ $('eCrear').textContent=textoError(err); if(err.message==='ya_configurado') setTimeout(()=>ver('pEntrar'),1800); }
+  catch(err){ $('eCrear').textContent=textoError(err); if(err.message==='ya_configurado'){ marcarRegistrado(true); $('eCrear').textContent=''; } }
   b.disabled=false;
 });
 
@@ -128,7 +143,7 @@ $('fEntrar').addEventListener('submit',async e=>{
   b.disabled=false;b.textContent='Entrar';
 });
 
-$('salir').onclick=async()=>{const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}ver('pEntrar')};
+$('salir').onclick=async()=>{const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}marcarRegistrado(true);ver('pEntrar')};
 
 async function cargar(){
   try{
