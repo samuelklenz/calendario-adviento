@@ -18,6 +18,8 @@ button,input,textarea{font:inherit}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.sec{background:#efe8d8;color:var(--tinta)}
 .btn.peq{min-height:38px;padding:0 14px;font-size:14px}
+.btn.enlace{display:inline-grid;place-items:center;text-decoration:none}
+.btn.oro{background:var(--oro);color:var(--tinta)}
 .btn:focus-visible,input:focus-visible,textarea:focus-visible,.subir:focus-within{outline:3px solid var(--oro);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -130,6 +132,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
     <button class="volver" id="aLista">‹ Mis calendarios</button>
     <h1 id="tProy">Calendario</h1>
     <div class="prog"><span class="barra"><i id="barra"></i></span><span id="cuenta">0 de 24 listos</span></div>
+    <a class="btn peq enlace oro" id="aPrevia" href="#">Vista previa</a>
     <button class="btn sec peq" data-salir>Salir</button>
   </header>
   <p class="intro">Elige una foto y escribe el mensaje de cada día, y pulsa <b>Guardar</b>. Puedes cambiarlo cuando quieras: lo que guardes aparece al momento en el calendario.</p>
@@ -198,6 +201,7 @@ function pintarLista(){
       <span class="barra"><i style="width:${p.listos/24*100}%"></i></span>
       <div class="acciones">
         <button class="btn peq" data-editar>Editar días</button>
+        <a class="btn sec peq enlace" href="./?vista=${encodeURIComponent(p.id)}">Vista previa</a>
         <button class="btn sec peq" data-renombrar>Cambiar nombre</button>
         <button class="btn peq peligro" data-borrar>Borrar</button>
       </div>
@@ -240,9 +244,10 @@ async function abrirProyecto(id){
   try{
     const lista=await rpc('adviento_admin_dias',{t:sesion.get(),pid:id});
     (lista||[]).forEach(d=>datos[d.dia]=d);
-    $('tProy').textContent=proy.nombre;pintar();ver('pPanel');scrollTo(0,0);
+    $('tProy').textContent=proy.nombre;$('aPrevia').href='./?vista='+encodeURIComponent(id);pintar();ver('pPanel');scrollTo(0,0);
   }catch(e){ caducada(e) }
 }
+$('aPrevia').addEventListener('click',e=>{if(document.querySelector('.d.sucio')&&!confirmarSalida())e.preventDefault()});
 $('aLista').onclick=async()=>{ if(document.querySelector('.d.sucio')&&!confirmarSalida())return; await cargar(); scrollTo(0,0) };
 
 function pintar(){

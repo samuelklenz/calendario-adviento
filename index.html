@@ -33,6 +33,20 @@ h1{font:400 clamp(34px,6vw,52px)/1.1 Pacifico,cursive;margin:0;text-wrap:balance
 .sub b{color:var(--gold)}
 .para{margin:2px 0 0;font:400 clamp(20px,3.6vw,28px)/1.2 Pacifico,cursive;color:var(--gold)}
 </style>
+<style>
+.previa{position:sticky;top:0;z-index:6;background:#f5c451;color:#2a1d18;padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-weight:800;font-size:15px;box-shadow:0 4px 14px #0004}
+.previa b{flex:1 1 220px}
+.previa label{display:flex;align-items:center;gap:8px}
+.previa select{font:inherit;min-height:40px;border-radius:10px;border:2px solid #2a1d1833;padding:0 8px;background:#fff;color:#2a1d18}
+.previa a,.previa button{min-height:40px;display:inline-grid;place-items:center;padding:0 14px;border-radius:999px;border:0;background:#2a1d18;color:#fff;text-decoration:none;font-weight:800;cursor:pointer}
+.previa button{background:#fff8;color:#2a1d18}
+</style>
+<div class="previa" id="previa" hidden>
+  <b>Vista previa · solo la ves tú</b>
+  <label>Ver como si fuera el <select id="simDia" aria-label="Día que se simula"></select> de diciembre</label>
+  <button id="reiniciar">Cerrar bolas</button>
+  <a href="admin.html">‹ Volver al admin</a>
+</div>
 <div id="nieve" aria-hidden="true"></div>
 <header>
   <h1>Calendario de Adviento</h1>
@@ -164,14 +178,17 @@ const COLORES=['r','o','w','r','v','o','w','r','o','v','w','r','o','w','v','r','
 const REGALOS=[[22,'g1',''],[24,'g2',' grande'],[23,'g3','']];
 const AÑO=2026;
 const $=id=>document.getElementById(id);
+const VISTA=new URLSearchParams(location.search).get('vista');
+const sesionAdmin=crearSesion('adviento-admin');
 let DIAS={},nombre='',limite=0,diaHoy=0,actual=0,vistos=new Set();
 
 const claveVistos=()=>'adviento-'+AÑO+'-'+nombre.trim().toLowerCase();
 function pintar(){
   $('para').textContent=nombre;$('para').hidden=!nombre;
   const hoy=new Date();
+  if(VISTA){diaHoy=limite}else{
   diaHoy=(hoy.getFullYear()===AÑO&&hoy.getMonth()===11&&hoy.getDate()<=24&&hoy.getDate()===limite)?limite:0;
-  vistos=new Set();try{vistos=new Set(JSON.parse(localStorage.getItem(claveVistos())||'[]'))}catch(e){}
+  vistos=new Set();try{vistos=new Set(JSON.parse(localStorage.getItem(claveVistos())||'[]'))}catch(e){}}
   const sub=$('sub');sub.hidden=false;
   if(limite===0) sub.innerHTML='Las bolas empiezan a abrirse el <b>1 de diciembre</b>. ¡Paciencia!';
   else if(limite===24&&!diaHoy) sub.innerHTML='¡Ya puedes abrir <b>todo el árbol</b>! Feliz Navidad.';
@@ -187,7 +204,24 @@ function pintar(){
   document.querySelectorAll('.dia').forEach((b,i)=>b.style.setProperty('--d',(-(i*0.37)%2.6).toFixed(2)+'s'));
 }
 
+async function cargarVista(){
+  const t=sesionAdmin.get();
+  if(!t){location.href='admin.html';return}
+  try{
+    const r=await rpc('adviento_vista_previa',{t,pid:VISTA});
+    nombre=r.nombre||'';DIAS={};(r.dias||[]).forEach(d=>DIAS[d.dia]=d);
+    limite=r.limite>0?r.limite:24;
+    $('simDia').innerHTML=Array.from({length:24},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+    $('simDia').value=String(limite);
+    $('simDia').onchange=()=>{limite=+$('simDia').value;vistos=new Set();$('aviso').textContent='';pintar()};
+    $('reiniciar').onclick=()=>{vistos=new Set();$('aviso').textContent='';pintar()};
+    $('previa').hidden=false;$('login').hidden=true;$('app').hidden=false;
+    document.title='Vista previa · '+nombre;
+    pintar();
+  }catch(e){location.href='admin.html'}
+}
 async function cargar(){
+  if(VISTA) return cargarVista();
   const t=sesion.get();
   if(!t){verLogin();return}
   try{
@@ -232,7 +266,7 @@ function mostrar(n){
 function verFicha(n){mostrar(n);$('velo').classList.add('on');$('velo').setAttribute('aria-hidden','false');$('cerrar').focus()}
 function abrir(n){
   const b=boton(n),ya=b.classList.contains('abierta');
-  vistos.add(n);try{localStorage.setItem(claveVistos(),JSON.stringify([...vistos]))}catch(e){}
+  vistos.add(n);if(!VISTA)try{localStorage.setItem(claveVistos(),JSON.stringify([...vistos]))}catch(e){}
   if(ya){verFicha(n);return}
   b.classList.remove('hoy');b.classList.add('abierta','pop');
   setTimeout(()=>{b.classList.remove('pop');verFicha(n)},550);
@@ -243,7 +277,7 @@ $('arbol').addEventListener('click',e=>{
   const b=e.target.closest('.dia');if(!b)return;
   const n=+b.dataset.n;
   if(n>limite){
-    const hoy=new Date();
+    const hoy=VISTA?new Date(AÑO,11,limite):new Date();
     const faltan=Math.max(1,Math.round((new Date(AÑO,11,n)-new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()))/864e5));
     $('aviso').textContent=`¡Aún no! Al día ${n} le ${faltan===1?'falta 1 día':'faltan '+faltan+' días'}.`;
     b.classList.remove('agita');void b.offsetWidth;b.classList.add('agita');return;
