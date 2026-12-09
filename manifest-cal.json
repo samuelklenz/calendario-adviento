@@ -1,0 +1,15 @@
+{
+  "id": "./?app=calendario",
+  "name": "Calendario Adviento",
+  "short_name": "Calendario Adviento",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f2c1e",
+  "theme_color": "#123a2a",
+  "icons": [
+    { "src": "iconos/cal-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/cal-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/cal-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
