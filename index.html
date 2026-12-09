@@ -31,10 +31,12 @@ header{position:relative;z-index:1;text-align:center;padding:clamp(22px,4vw,40px
 h1{font:400 clamp(34px,6vw,52px)/1.1 Pacifico,cursive;margin:0;text-wrap:balance;text-shadow:0 3px 0 #0004}
 .sub{margin:8px auto 0;max-width:32em;opacity:.9}
 .sub b{color:var(--gold)}
+.para{margin:2px 0 0;font:400 clamp(20px,3.6vw,28px)/1.2 Pacifico,cursive;color:var(--gold)}
 </style>
 <div id="nieve" aria-hidden="true"></div>
 <header>
   <h1>Calendario de Adviento</h1>
+  <p class="para" id="para" hidden></p>
   <p class="sub" id="sub" hidden>Busca la bola de hoy en el árbol y púlsala para encenderla. Puedes volver a entrar en las que ya están encendidas siempre que quieras.</p>
 </header>
 
@@ -87,13 +89,15 @@ main{position:relative;z-index:1;padding:10px 10px 0;display:flex;flex-direction
 .login input:focus{outline:none;border-color:#1d5a3c}
 .login .btn{width:100%;margin-top:4px}
 .err{color:#c2283f;font-weight:700;text-align:center;min-height:1.2em;font-size:15px}
+@media(max-width:600px){header{padding-top:58px!important}}
 .salir{position:fixed;top:12px;right:12px;z-index:5;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#0006;color:#fff;font-weight:700;cursor:pointer}
 [hidden]{display:none!important}
 </style>
 <section class="login" id="login" hidden>
   <form id="formLogin">
     <h2>¡Hola!</h2>
-    <p id="loginTxt">Escribe tu usuario y contraseña para abrir el calendario.</p>
+    <p id="loginTxt">Escribe el nombre del calendario, tu usuario y tu contraseña.</p>
+    <label>Nombre del calendario<input id="proyecto" autocomplete="off" required></label>
     <label>Usuario<input id="usuario" autocomplete="username" autocapitalize="none" required></label>
     <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
     <button class="btn" id="entrarBtn">Entrar</button>
@@ -154,17 +158,20 @@ main{position:relative;z-index:1;padding:10px 10px 0;display:flex;flex-direction
 <script src="api.js"></script>
 <script>
 {
+const sesion=crearSesion("adviento-cal");
 const FILAS=[[1],[7,14],[3,19,10],[16,5,21,8],[12,2,18,9,15],[6,20,11,4,17,13]];
 const COLORES=['r','o','w','r','v','o','w','r','o','v','w','r','o','w','v','r','o','w','r','v','o'];
 const REGALOS=[[22,'g1',''],[24,'g2',' grande'],[23,'g3','']];
 const AÑO=2026;
 const $=id=>document.getElementById(id);
-let DIAS={},limite=0,diaHoy=0,actual=0,vistos=new Set();
+let DIAS={},nombre='',limite=0,diaHoy=0,actual=0,vistos=new Set();
 
+const claveVistos=()=>'adviento-'+AÑO+'-'+nombre.trim().toLowerCase();
 function pintar(){
+  $('para').textContent=nombre;$('para').hidden=!nombre;
   const hoy=new Date();
   diaHoy=(hoy.getFullYear()===AÑO&&hoy.getMonth()===11&&hoy.getDate()<=24&&hoy.getDate()===limite)?limite:0;
-  try{vistos=new Set(JSON.parse(localStorage.getItem('adviento-'+AÑO)||'[]'))}catch(e){}
+  vistos=new Set();try{vistos=new Set(JSON.parse(localStorage.getItem(claveVistos())||'[]'))}catch(e){}
   const sub=$('sub');sub.hidden=false;
   if(limite===0) sub.innerHTML='Las bolas empiezan a abrirse el <b>1 de diciembre</b>. ¡Paciencia!';
   else if(limite===24&&!diaHoy) sub.innerHTML='¡Ya puedes abrir <b>todo el árbol</b>! Feliz Navidad.';
@@ -185,13 +192,13 @@ async function cargar(){
   if(!t){verLogin();return}
   try{
     const r=await rpc('adviento_calendario',{t});
-    limite=r.limite;DIAS={};(r.dias||[]).forEach(d=>DIAS[d.dia]=d);
+    limite=r.limite;nombre=r.nombre||'';DIAS={};(r.dias||[]).forEach(d=>DIAS[d.dia]=d);
     $('login').hidden=true;$('app').hidden=false;$('salir').hidden=false;
     pintar();
   }catch(e){sesion.borrar();verLogin(e.message==='sin_sesion'?textoError(e):'')}
 }
 async function verLogin(msg=''){
-  $('app').hidden=true;$('salir').hidden=true;$('sub').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg;
+  $('app').hidden=true;$('salir').hidden=true;$('sub').hidden=true;$('para').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg;
   try{
     if(!(await rpc('adviento_estado'))){
       $('loginTxt').textContent='El calendario todavía se está preparando. ¡Vuelve pronto!';
@@ -199,13 +206,13 @@ async function verLogin(msg=''){
       return;
     }
   }catch(e){}
-  $('usuario').focus();
+  $('proyecto').focus();
 }
 $('formLogin').addEventListener('submit',async e=>{
   e.preventDefault();
   const b=$('entrarBtn');b.disabled=true;b.textContent='Entrando…';$('loginErr').textContent='';
   try{
-    const t=await rpc('adviento_entrar',{u:$('usuario').value,p:$('clave').value});
+    const t=await rpc('adviento_entrar_calendario',{proy:$('proyecto').value,u:$('usuario').value,p:$('clave').value});
     sesion.set(t);$('clave').value='';await cargar();
   }catch(err){$('loginErr').textContent=textoError(err)}
   b.disabled=false;b.textContent='Entrar';
@@ -225,7 +232,7 @@ function mostrar(n){
 function verFicha(n){mostrar(n);$('velo').classList.add('on');$('velo').setAttribute('aria-hidden','false');$('cerrar').focus()}
 function abrir(n){
   const b=boton(n),ya=b.classList.contains('abierta');
-  vistos.add(n);try{localStorage.setItem('adviento-'+AÑO,JSON.stringify([...vistos]))}catch(e){}
+  vistos.add(n);try{localStorage.setItem(claveVistos(),JSON.stringify([...vistos]))}catch(e){}
   if(ya){verFicha(n);return}
   b.classList.remove('hoy');b.classList.add('abierta','pop');
   setTimeout(()=>{b.classList.remove('pop');verFicha(n)},550);

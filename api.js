@@ -16,11 +16,14 @@ async function rpc(fn, args = {}) {
   return data;
 }
 
-const sesion = {
-  get() { try { return sessionStorage.getItem("adviento-token"); } catch (e) { return null; } },
-  set(t) { try { sessionStorage.setItem("adviento-token", t); } catch (e) {} },
-  borrar() { try { sessionStorage.removeItem("adviento-token"); } catch (e) {} },
-};
+// Cada página guarda su propia sesión (admin y calendario por separado)
+function crearSesion(clave) {
+  return {
+    get() { try { return sessionStorage.getItem(clave); } catch (e) { return null; } },
+    set(t) { try { sessionStorage.setItem(clave, t); } catch (e) {} },
+    borrar() { try { sessionStorage.removeItem(clave); } catch (e) {} },
+  };
+}
 
 const errores = {
   incorrecto: "Usuario o contraseña incorrectos.",
@@ -28,5 +31,8 @@ const errores = {
   datos_cortos: "El usuario necesita al menos 3 letras y la contraseña al menos 6.",
   sin_sesion: "Tu sesión ha caducado. Vuelve a entrar.",
   foto_grande: "La foto es demasiado grande.",
+  no_proyecto: "No existe ningún calendario con ese nombre.",
+  nombre_repetido: "Ya tienes un calendario con ese nombre.",
+  nombre_corto: "El nombre necesita al menos 2 letras.",
 };
 const textoError = (e) => errores[e.message] || "Algo ha fallado. Revisa tu conexión e inténtalo de nuevo.";

@@ -61,6 +61,21 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
 .pie{display:flex;align-items:center;gap:10px}
 .msg{font-size:14px;font-weight:800;color:#1d5a3c}
 .msg.mal{color:var(--rojo)}
+.lista{max-width:900px;margin:18px auto 40px;padding:0 max(4vw,14px);display:grid;gap:16px}
+.nuevo{background:var(--papel);border-radius:18px;padding:18px;display:grid;gap:10px;box-shadow:0 10px 24px #0004}
+.nuevo h2,.vacio h2{margin:0;font:400 22px/1.2 Pacifico,cursive;color:var(--rojo)}
+.nuevo .fila{display:flex;gap:10px;flex-wrap:wrap}.nuevo input{flex:1 1 220px}
+.cal{background:var(--papel);border-radius:18px;padding:16px 18px;box-shadow:0 10px 24px #0004;display:grid;gap:10px}
+.cal .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.cal h3{margin:0;font-size:20px;flex:1 1 auto;overflow-wrap:anywhere}
+.cal .barra{background:#eee6d4;width:100%;max-width:220px}
+.cal .info{font-size:14px;opacity:.8}
+.cal .acciones{display:flex;flex-wrap:wrap;gap:8px}
+.cal .btn.peligro{background:#fde6e9;color:var(--rojo)}
+.cal form{display:flex;gap:8px;flex-wrap:wrap}.cal form input{flex:1 1 200px;min-height:40px}
+#cals{display:grid;gap:16px}.cal .err:empty{display:none}
+.vacio{color:#fff;text-align:center;opacity:.9}
+.volver{color:#fff;background:#ffffff1f;border:0;border-radius:999px;min-height:40px;padding:0 14px;font-weight:800;cursor:pointer}
 .d.sucio{box-shadow:0 0 0 3px var(--oro),0 10px 24px #0004}
 </style>
 </head>
@@ -70,7 +85,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
   <form id="fCrear">
     <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="false" data-ir="pEntrar">Iniciar sesión</button><button type="button" role="tab" aria-selected="true">Registrarse</button></div>
     <h1>Registrarse</h1>
-    <p>Crea el usuario y la contraseña. Con ellos se entrará al calendario y a este panel.</p>
+    <p>Crea el usuario y la contraseña. Con ellos entrarás a este panel y a todos tus calendarios.</p>
     <p class="bloqueado" id="yaReg" hidden><b>Ya hay un usuario registrado.</b> Solo se puede registrar uno, y es el que se usa para entrar al calendario. Ve a <b>Iniciar sesión</b>.</p>
     <p class="aviso"><b>Ojo:</b> solo se pueden crear una vez. Apúntalos bien, porque luego no se pueden cambiar desde aquí.</p>
     <label>Usuario<input id="cU" autocomplete="username" autocapitalize="none" minlength="3" required></label>
@@ -85,7 +100,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
   <form id="fEntrar">
     <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Iniciar sesión</button><button type="button" role="tab" aria-selected="false" data-ir="pCrear">Registrarse</button></div>
     <h1>Iniciar sesión</h1>
-    <p>Entra con el usuario y la contraseña del calendario.</p>
+    <p>Entra con tu usuario y tu contraseña.</p>
     <label>Usuario<input id="eU" autocomplete="username" autocapitalize="none" required></label>
     <label>Contraseña<input id="eP" type="password" autocomplete="current-password" required></label>
     <button class="btn" id="bEntrar">Entrar</button>
@@ -93,12 +108,29 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
   </form>
 </section>
 
+<section id="pLista" hidden>
+  <header>
+    <h1>Mis calendarios</h1>
+    <a href="./">Ver calendario</a>
+    <button class="btn sec peq" data-salir>Salir</button>
+  </header>
+  <div class="lista">
+    <form class="nuevo" id="fNuevo">
+      <h2>Nuevo calendario</h2>
+      <p style="margin:0;font-size:15px">Ponle un nombre, por ejemplo "Para Lucía". Ese nombre es el que habrá que escribir para entrar al calendario.</p>
+      <div class="fila"><input id="nNombre" maxlength="60" placeholder="Nombre del calendario" aria-label="Nombre del nuevo calendario" required><button class="btn" id="bNuevo">Crear calendario</button></div>
+      <div class="err" id="eNuevo" role="alert" style="text-align:left"></div>
+    </form>
+    <div id="cals"></div>
+  </div>
+</section>
+
 <section id="pPanel" hidden>
   <header>
-    <h1>Admin del calendario</h1>
+    <button class="volver" id="aLista">‹ Mis calendarios</button>
+    <h1 id="tProy">Calendario</h1>
     <div class="prog"><span class="barra"><i id="barra"></i></span><span id="cuenta">0 de 24 listos</span></div>
-    <a href="./">Ver calendario</a>
-    <button class="btn sec peq" id="salir">Salir</button>
+    <button class="btn sec peq" data-salir>Salir</button>
   </header>
   <p class="intro">Elige una foto y escribe el mensaje de cada día, y pulsa <b>Guardar</b>. Puedes cambiarlo cuando quieras: lo que guardes aparece al momento en el calendario.</p>
   <div class="dias" id="dias"></div>
@@ -107,11 +139,14 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-rad
 <script src="api.js"></script>
 <script>
 {
+const sesion=crearSesion('adviento-admin');
 const $=id=>document.getElementById(id);
-const datos={};          // lo guardado en la base de datos
-const pendiente={};      // foto nueva elegida y sin guardar
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let proyectos=[],proy=null;
+let datos={};          // lo guardado en la base de datos
+let pendiente={};      // foto nueva elegida y sin guardar
 
-function ver(p){for(const id of ['pCrear','pEntrar','pPanel'])$(id).hidden=id!==p}
+function ver(p){for(const id of ['pCrear','pEntrar','pLista','pPanel'])$(id).hidden=id!==p}
 
 let registrado=false;
 function marcarRegistrado(v){
@@ -143,15 +178,72 @@ $('fEntrar').addEventListener('submit',async e=>{
   b.disabled=false;b.textContent='Entrar';
 });
 
-$('salir').onclick=async()=>{const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}marcarRegistrado(true);ver('pEntrar')};
+document.querySelectorAll('[data-salir]').forEach(b=>b.onclick=async()=>{
+  if(document.querySelector('.d.sucio')&&!confirmarSalida())return;
+  const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}marcarRegistrado(true);ver('pEntrar')});
+function caducada(e){ if(e.message==='sin_sesion'){ sesion.borrar(); ver('pEntrar'); $('eEntrar').textContent=textoError(e); return true } return false }
+let avisado=false;
+function confirmarSalida(){ if(avisado){avisado=false;return true} avisado=true; alertaSucio(); return false }
+function alertaSucio(){ const d=document.querySelector('.d.sucio'); if(d){ d.scrollIntoView({behavior:'smooth',block:'center'}); const m=d.querySelector('.msg'); m.textContent='Tienes cambios sin guardar. Pulsa otra vez para salir sin guardar.'; m.classList.add('mal'); setTimeout(()=>avisado=false,5000) } }
 
+// ----- lista de calendarios
 async function cargar(){
-  try{
-    const lista=await rpc('adviento_admin_dias',{t:sesion.get()});
-    (lista||[]).forEach(d=>datos[d.dia]=d);
-    pintar();ver('pPanel');return true;
-  }catch(e){ sesion.borrar(); if(e.message==='sin_sesion'){ver('pEntrar');$('eEntrar').textContent=textoError(e)} return false; }
+  try{ proyectos=await rpc('adviento_proyectos_lista',{t:sesion.get()})||[]; pintarLista(); ver('pLista'); return true }
+  catch(e){ sesion.borrar(); if(!caducada(e)){ver('pEntrar');$('eEntrar').textContent=textoError(e)} return false }
 }
+function pintarLista(){
+  $('cals').innerHTML=proyectos.length?proyectos.map(p=>`
+    <article class="cal" data-id="${esc(p.id)}">
+      <div class="top"><h3>${esc(p.nombre)}</h3><span class="info">${p.listos} de 24 listos</span></div>
+      <span class="barra"><i style="width:${p.listos/24*100}%"></i></span>
+      <div class="acciones">
+        <button class="btn peq" data-editar>Editar días</button>
+        <button class="btn sec peq" data-renombrar>Cambiar nombre</button>
+        <button class="btn peq peligro" data-borrar>Borrar</button>
+      </div>
+      <div class="err" style="text-align:left" role="alert"></div>
+    </article>`).join(''):`<div class="vacio"><h2 style="color:var(--oro)">Aún no tienes calendarios</h2><p>Crea el primero arriba.</p></div>`;
+}
+$('fNuevo').addEventListener('submit',async e=>{
+  e.preventDefault();$('eNuevo').textContent='';const b=$('bNuevo');b.disabled=true;
+  try{ const id=await rpc('adviento_crear_proyecto',{t:sesion.get(),n:$('nNombre').value}); $('nNombre').value=''; await cargar(); abrirProyecto(id) }
+  catch(err){ if(!caducada(err)) $('eNuevo').textContent=textoError(err) }
+  b.disabled=false;
+});
+$('cals').addEventListener('click',async e=>{
+  const c=e.target.closest('.cal');if(!c)return;
+  const id=c.dataset.id,p=proyectos.find(x=>x.id===id),err=c.querySelector('.err');
+  if(e.target.closest('[data-editar]')) return abrirProyecto(id);
+  if(e.target.closest('[data-renombrar]')){
+    if(c.querySelector('form'))return;
+    err.insertAdjacentHTML('beforebegin',`<form><input maxlength="60" aria-label="Nuevo nombre" required><button class="btn peq">Guardar nombre</button><button type="button" class="btn sec peq" data-cancelar>Cancelar</button></form>`);
+    const f=c.querySelector('form'),inp=f.querySelector('input');inp.value=p.nombre;inp.focus();inp.select();
+    f.querySelector('[data-cancelar]').onclick=()=>{f.remove();err.textContent=''};
+    f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';
+      try{ await rpc('adviento_renombrar_proyecto',{t:sesion.get(),pid:id,n:inp.value}); await cargar() }
+      catch(x){ if(!caducada(x)) err.textContent=textoError(x) } };
+    return;
+  }
+  const bb=e.target.closest('[data-borrar]');
+  if(bb){
+    if(!bb.dataset.seguro){ bb.dataset.seguro=1; bb.textContent='¿Seguro? Se borran sus 24 días. Pulsa otra vez'; setTimeout(()=>{if(bb.isConnected){delete bb.dataset.seguro;bb.textContent='Borrar'}},5000); return }
+    bb.disabled=true;
+    try{ await rpc('adviento_borrar_proyecto',{t:sesion.get(),pid:id}); await cargar() }
+    catch(x){ bb.disabled=false; if(!caducada(x)) err.textContent=textoError(x) }
+  }
+});
+
+// ----- editar un calendario
+async function abrirProyecto(id){
+  proy=proyectos.find(x=>x.id===id)||{id,nombre:''};
+  datos={};pendiente={};
+  try{
+    const lista=await rpc('adviento_admin_dias',{t:sesion.get(),pid:id});
+    (lista||[]).forEach(d=>datos[d.dia]=d);
+    $('tProy').textContent=proy.nombre;pintar();ver('pPanel');scrollTo(0,0);
+  }catch(e){ caducada(e) }
+}
+$('aLista').onclick=async()=>{ if(document.querySelector('.d.sucio')&&!confirmarSalida())return; await cargar(); scrollTo(0,0) };
 
 function pintar(){
   $('dias').innerHTML=Array.from({length:24},(_,i)=>{const n=i+1;return `
@@ -212,13 +304,13 @@ $('dias').addEventListener('click',async e=>{
   if(q){const n=+q.dataset.quitar;pendiente[n]=null;refrescar(n);sucio(n);return}
   if(!g)return;
   const n=+g.dataset.guardar,m=$('msg'+n);g.disabled=true;m.classList.remove('mal');m.textContent='Guardando…';
-  const args={t:sesion.get(),d:n,m:$('m'+n).value,f:null,quitar_foto:false};
+  const args={t:sesion.get(),pid:proy.id,d:n,m:$('m'+n).value,f:null,quitar_foto:false};
   if(pendiente[n]===null)args.quitar_foto=true;else if(pendiente[n])args.f=pendiente[n];
   try{
     await rpc('adviento_guardar',args);
     datos[n]={dia:n,mensaje:args.m,foto:args.quitar_foto?null:(args.f||(datos[n]&&datos[n].foto)||null)};
     delete pendiente[n];refrescar(n);contar();sucio(n,false);m.textContent='Guardado ✓';
-  }catch(err){m.textContent=textoError(err);m.classList.add('mal');if(err.message==='sin_sesion')setTimeout(()=>{sesion.borrar();ver('pEntrar')},1500)}
+  }catch(err){m.textContent=textoError(err);m.classList.add('mal');if(err.message==='sin_sesion')setTimeout(()=>caducada(err),1500)}
   g.disabled=false;
 });
 window.addEventListener('beforeunload',e=>{if(document.querySelector('.d.sucio')){e.preventDefault();e.returnValue=''}});
