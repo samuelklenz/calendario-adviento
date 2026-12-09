@@ -6,6 +6,7 @@
 <title>Calendario de Adviento</title>
 <meta name="claude:search" content="Calendario de adviento interactivo con forma de árbol de Navidad: 21 bolas numeradas colgadas del árbol y 3 regalos en la base para los días 22, 23 y 24, bajo un cielo nocturno con nieve. Cada día se abre solo a partir de su fecha de diciembre y los días pasados siguen disponibles. Al abrirlo se ve una foto y un mensaje personal; las ya abiertas quedan encendidas y se pueden volver a abrir.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://wzftwyqpwjmfumaypank.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cálido, mágico, de regalo hecho a mano.
@@ -144,6 +145,8 @@ main{position:relative;z-index:1;padding:10px 10px 0;display:flex;flex-direction
 .foto:has(img){aspect-ratio:auto;background:#1b1512}
 .foto img{width:100%;height:auto;max-height:66vh;object-fit:contain;display:block}
 .hueco{text-align:center;color:#a51f34;padding:24px}
+.cargando{color:#a51f34;font-weight:800;padding:40px;animation:parpadeo 1.2s ease-in-out infinite}
+@keyframes parpadeo{50%{opacity:.4}}
 .hueco svg{width:120px;height:120px;display:block;margin:0 auto 10px}
 .texto{padding:20px 24px 24px}
 .texto h2{font:400 32px/1.1 Pacifico,cursive;margin:0 0 8px;color:#c2283f}
@@ -172,7 +175,7 @@ main{position:relative;z-index:1;padding:10px 10px 0;display:flex;flex-direction
 <script src="api.js"></script>
 <script>
 {
-const sesion=crearSesion("adviento-cal");
+const sesion=crearSesion("adviento-cal",true);
 const FILAS=[[1],[7,14],[3,19,10],[16,5,21,8],[12,2,18,9,15],[6,20,11,4,17,13]];
 const COLORES=['r','o','w','r','v','o','w','r','o','v','w','r','o','w','v','r','o','w','r','v','o'];
 const REGALOS=[[22,'g1',''],[24,'g2',' grande'],[23,'g3','']];
@@ -229,6 +232,7 @@ async function cargar(){
     limite=r.limite;nombre=r.nombre||'';DIAS={};(r.dias||[]).forEach(d=>DIAS[d.dia]=d);
     $('login').hidden=true;$('app').hidden=false;$('salir').hidden=false;
     pintar();
+    if(diaHoy&&DIAS[diaHoy]&&DIAS[diaHoy].tiene_foto) traerFoto(diaHoy).catch(()=>{});
   }catch(e){sesion.borrar();verLogin(e.message==='sin_sesion'?textoError(e):'')}
 }
 async function verLogin(msg=''){
@@ -255,10 +259,17 @@ $('salir').onclick=async()=>{const t=sesion.get();sesion.borrar();try{await rpc(
 
 const boton=n=>document.querySelector(`.dia[data-n="${n}"]`);
 const hueco=n=>`<div class="hueco"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="52" y="8" width="16" height="12" rx="3" fill="#f5c451"/><circle cx="60" cy="68" r="46" fill="#d3324a"/><path d="M18 60q42 22 84 0" stroke="#f5c451" stroke-width="6" fill="none"/><circle cx="44" cy="50" r="9" fill="#fff6"/></svg>Este día aún no tiene foto</div>`;
+// Las fotos se descargan solo cuando hacen falta, así el calendario entra al momento
+const pedidas={};
+function traerFoto(n){
+  if(!pedidas[n]) pedidas[n]=rpc('adviento_foto',{t:sesion.get(),d:n}).then(f=>{DIAS[n].foto=f}).catch(e=>{delete pedidas[n];throw e});
+  return pedidas[n];
+}
 function mostrar(n){
   actual=n;const d=DIAS[n]||{};
   const caja=$('foto');
   if(d.foto){caja.innerHTML='';const img=new Image();img.alt=`Foto del día ${n}`;img.src=d.foto;caja.append(img)}
+  else if(d.tiene_foto){caja.innerHTML='<div class="cargando" role="status">Cargando foto…</div>';traerFoto(n).then(()=>{if(actual===n&&DIAS[n].foto)mostrar(n)},()=>{if(actual===n)caja.innerHTML='<div class="hueco">No se pudo cargar la foto. Cierra y vuelve a abrir la bola.</div>'})}
   else caja.innerHTML=hueco(n);
   $('titulo').textContent=`${n} de diciembre`;
   $('mensaje').textContent=d.mensaje||'Este día aún no tiene mensaje.';

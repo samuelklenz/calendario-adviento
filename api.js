@@ -17,11 +17,13 @@ async function rpc(fn, args = {}) {
 }
 
 // Cada página guarda su propia sesión (admin y calendario por separado)
-function crearSesion(clave) {
+// persistente = se recuerda en este dispositivo aunque cierres el navegador
+function crearSesion(clave, persistente) {
+  const almacen = () => (persistente ? localStorage : sessionStorage);
   return {
-    get() { try { return sessionStorage.getItem(clave); } catch (e) { return null; } },
-    set(t) { try { sessionStorage.setItem(clave, t); } catch (e) {} },
-    borrar() { try { sessionStorage.removeItem(clave); } catch (e) {} },
+    get() { try { return almacen().getItem(clave); } catch (e) { return null; } },
+    set(t) { try { almacen().setItem(clave, t); } catch (e) {} },
+    borrar() { try { almacen().removeItem(clave); } catch (e) {} },
   };
 }
 
