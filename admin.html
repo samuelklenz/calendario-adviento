@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Calendario de Adviento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--verde:#1d5a3c;--oscuro:#0f2c1e;--rojo:#c2283f;--oro:#f5c451;--papel:#fffdf8;--tinta:#2a1d18;--linea:#e4dccb}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--oscuro)}
+body{margin:0;min-height:100vh;font:16px/1.5 Nunito,system-ui,sans-serif;color:var(--tinta);background:radial-gradient(ellipse at 50% 0,#1f5a40,var(--oscuro) 70%) fixed}
+button,input,textarea{font:inherit}
+[hidden]{display:none!important}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--verde);color:#fff;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sec{background:#efe8d8;color:var(--tinta)}
+.btn.peq{min-height:38px;padding:0 14px;font-size:14px}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.subir:focus-within{outline:3px solid var(--oro);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* acceso */
+.acceso{display:grid;place-items:center;min-height:100vh;padding:20px}
+.acceso form{width:min(400px,100%);background:var(--papel);border-radius:20px;padding:26px 24px;box-shadow:0 24px 60px #0007;display:grid;gap:14px}
+.acceso h1{font:400 28px/1.15 Pacifico,cursive;margin:0;color:var(--rojo);text-align:center}
+.acceso p{margin:0;text-align:center;font-size:15px;opacity:.85}
+.aviso{background:#fff4d6;border:1px solid #f0d58a;border-radius:12px;padding:10px 12px;font-size:14px;text-align:left!important;opacity:1!important}
+label{display:grid;gap:4px;font-weight:800;font-size:15px}
+input{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--linea);background:#fff;color:var(--tinta);font-size:16px}
+.err{color:var(--rojo);font-weight:800;text-align:center;min-height:1.2em;font-size:15px}
+
+/* panel */
+header{position:sticky;top:0;z-index:5;background:#0f2c1ef2;backdrop-filter:blur(6px);color:#fff;padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+header h1{font:400 24px/1.1 Pacifico,cursive;margin:0;flex:1 1 auto}
+.prog{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px}
+.barra{width:120px;height:10px;border-radius:99px;background:#ffffff26;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--oro);width:0;transition:width .4s}
+header a{color:#fff;font-weight:800}
+.intro{color:#fff;max-width:1100px;margin:18px auto 0;padding:0 max(4vw,14px);opacity:.9}
+.dias{max-width:1100px;margin:16px auto 40px;padding:0 max(4vw,14px);display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+.d{background:var(--papel);border-radius:18px;overflow:hidden;box-shadow:0 10px 24px #0004;display:flex;flex-direction:column}
+.cab{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--rojo);color:#fff;font:400 18px/1 Pacifico,cursive;flex:none}
+.cab b{flex:1}
+.est{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:#eee6d4;color:#6b5d4a;white-space:nowrap}
+.est.ok{background:#dcefe2;color:#1d5a3c}
+.prev{aspect-ratio:4/3;background:#f1e7d0 center/cover no-repeat;display:grid;place-items:center;color:#8a7a60;font-weight:700;font-size:14px;text-align:center;padding:10px}
+.prev.con{color:transparent}
+.cuerpo{padding:12px 14px 14px;display:grid;gap:10px;flex:1}
+.fila{display:flex;gap:8px;flex-wrap:wrap}
+.subir{position:relative;display:inline-grid;place-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#efe8d8;font-weight:800;font-size:14px;cursor:pointer}
+.subir input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-radius:12px;border:2px solid var(--linea);font-size:16px;color:var(--tinta);background:#fff}
+.pie{display:flex;align-items:center;gap:10px}
+.msg{font-size:14px;font-weight:800;color:#1d5a3c}
+.msg.mal{color:var(--rojo)}
+.d.sucio{box-shadow:0 0 0 3px var(--oro),0 10px 24px #0004}
+</style>
+</head>
+<body>
+
+<section class="acceso" id="pCrear" hidden>
+  <form id="fCrear">
+    <h1>Primera vez</h1>
+    <p>Crea el usuario y la contraseña. Con ellos se entrará al calendario y a este panel.</p>
+    <p class="aviso"><b>Ojo:</b> solo se pueden crear una vez. Apúntalos bien, porque luego no se pueden cambiar desde aquí.</p>
+    <label>Usuario<input id="cU" autocomplete="username" autocapitalize="none" minlength="3" required></label>
+    <label>Contraseña<input id="cP" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Repite la contraseña<input id="cP2" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button class="btn" id="bCrear">Crear y entrar</button>
+    <div class="err" id="eCrear" role="alert"></div>
+  </form>
+</section>
+
+<section class="acceso" id="pEntrar" hidden>
+  <form id="fEntrar">
+    <h1>Panel de admin</h1>
+    <p>Entra con el usuario y la contraseña del calendario.</p>
+    <label>Usuario<input id="eU" autocomplete="username" autocapitalize="none" required></label>
+    <label>Contraseña<input id="eP" type="password" autocomplete="current-password" required></label>
+    <button class="btn" id="bEntrar">Entrar</button>
+    <div class="err" id="eEntrar" role="alert"></div>
+  </form>
+</section>
+
+<section id="pPanel" hidden>
+  <header>
+    <h1>Admin del calendario</h1>
+    <div class="prog"><span class="barra"><i id="barra"></i></span><span id="cuenta">0 de 24 listos</span></div>
+    <a href="./">Ver calendario</a>
+    <button class="btn sec peq" id="salir">Salir</button>
+  </header>
+  <p class="intro">Elige una foto y escribe el mensaje de cada día, y pulsa <b>Guardar</b>. Puedes cambiarlo cuando quieras: lo que guardes aparece al momento en el calendario.</p>
+  <div class="dias" id="dias"></div>
+</section>
+
+<script src="api.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const datos={};          // lo guardado en la base de datos
+const pendiente={};      // foto nueva elegida y sin guardar
+
+function ver(p){for(const id of ['pCrear','pEntrar','pPanel'])$(id).hidden=id!==p}
+
+async function inicio(){
+  if(sesion.get()){ if(await cargar()) return; }
+  try{ ver((await rpc('adviento_estado'))?'pEntrar':'pCrear'); }
+  catch(e){ ver('pEntrar'); $('eEntrar').textContent=textoError(e); }
+}
+
+$('fCrear').addEventListener('submit',async e=>{
+  e.preventDefault();$('eCrear').textContent='';
+  if($('cP').value!==$('cP2').value){$('eCrear').textContent='Las contraseñas no coinciden.';return}
+  const b=$('bCrear');b.disabled=true;
+  try{ sesion.set(await rpc('adviento_configurar',{u:$('cU').value,p:$('cP').value})); await cargar(); }
+  catch(err){ $('eCrear').textContent=textoError(err); if(err.message==='ya_configurado') setTimeout(()=>ver('pEntrar'),1800); }
+  b.disabled=false;
+});
+
+$('fEntrar').addEventListener('submit',async e=>{
+  e.preventDefault();$('eEntrar').textContent='';
+  const b=$('bEntrar');b.disabled=true;b.textContent='Entrando…';
+  try{ sesion.set(await rpc('adviento_entrar',{u:$('eU').value,p:$('eP').value})); $('eP').value=''; await cargar(); }
+  catch(err){ $('eEntrar').textContent=textoError(err); }
+  b.disabled=false;b.textContent='Entrar';
+});
+
+$('salir').onclick=async()=>{const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}ver('pEntrar')};
+
+async function cargar(){
+  try{
+    const lista=await rpc('adviento_admin_dias',{t:sesion.get()});
+    (lista||[]).forEach(d=>datos[d.dia]=d);
+    pintar();ver('pPanel');return true;
+  }catch(e){ sesion.borrar(); if(e.message==='sin_sesion'){ver('pEntrar');$('eEntrar').textContent=textoError(e)} return false; }
+}
+
+function pintar(){
+  $('dias').innerHTML=Array.from({length:24},(_,i)=>{const n=i+1;return `
+    <article class="d" id="d${n}" data-n="${n}">
+      <div class="cab"><span class="n">${n}</span><b>${n} de diciembre</b><span class="est" id="est${n}"></span></div>
+      <div class="prev" id="prev${n}"></div>
+      <div class="cuerpo">
+        <div class="fila">
+          <label class="subir">Elegir foto<input type="file" accept="image/*" data-n="${n}" aria-label="Elegir foto del día ${n}"></label>
+          <button class="btn sec peq" data-quitar="${n}">Quitar foto</button>
+        </div>
+        <textarea id="m${n}" data-n="${n}" placeholder="Escribe aquí el mensaje del día ${n}…" aria-label="Mensaje del día ${n}"></textarea>
+        <div class="pie"><button class="btn peq" data-guardar="${n}">Guardar</button><span class="msg" id="msg${n}" role="status"></span></div>
+      </div>
+    </article>`}).join('');
+  for(let n=1;n<=24;n++){ $('m'+n).value=(datos[n]&&datos[n].mensaje)||''; refrescar(n); }
+  contar();
+}
+
+function fotoDe(n){ if(pendiente[n]!==undefined) return pendiente[n]; return datos[n]&&datos[n].foto||null; }
+function refrescar(n){
+  const f=fotoDe(n),p=$('prev'+n);
+  p.style.backgroundImage=f?`url("${f}")`:'';p.classList.toggle('con',!!f);p.textContent=f?'':'Sin foto todavía';
+  const d=datos[n]||{},ok=!!(d.foto&&d.mensaje&&d.mensaje.trim());
+  const e=$('est'+n);e.textContent=ok?'Listo':(d.foto||(d.mensaje||'').trim())?'A medias':'Vacío';e.classList.toggle('ok',ok);
+}
+function contar(){
+  let c=0;for(let n=1;n<=24;n++){const d=datos[n];if(d&&d.foto&&d.mensaje&&d.mensaje.trim())c++}
+  $('cuenta').textContent=`${c} de 24 listos`;$('barra').style.width=(c/24*100)+'%';
+}
+function sucio(n,v=true){$('d'+n).classList.toggle('sucio',v);if(v)$('msg'+n).textContent='Sin guardar'}
+
+// Reduce la foto para que cargue rápido (máx. 1400 px)
+function comprimir(file){
+  return new Promise((ok,mal)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      const max=1400,k=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg',0.82));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);mal(new Error('formato'))};
+    img.src=url;
+  });
+}
+
+$('dias').addEventListener('change',async e=>{
+  const inp=e.target;if(inp.type!=='file'||!inp.files[0])return;
+  const n=+inp.dataset.n;$('msg'+n).textContent='Preparando foto…';$('msg'+n).classList.remove('mal');
+  try{ pendiente[n]=await comprimir(inp.files[0]); refrescar(n); sucio(n); }
+  catch(err){ $('msg'+n).textContent='No se pudo leer esa foto. Prueba con una JPG o PNG.';$('msg'+n).classList.add('mal'); }
+  inp.value='';
+});
+$('dias').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')sucio(+e.target.dataset.n)});
+$('dias').addEventListener('click',async e=>{
+  const q=e.target.closest('[data-quitar]'),g=e.target.closest('[data-guardar]');
+  if(q){const n=+q.dataset.quitar;pendiente[n]=null;refrescar(n);sucio(n);return}
+  if(!g)return;
+  const n=+g.dataset.guardar,m=$('msg'+n);g.disabled=true;m.classList.remove('mal');m.textContent='Guardando…';
+  const args={t:sesion.get(),d:n,m:$('m'+n).value,f:null,quitar_foto:false};
+  if(pendiente[n]===null)args.quitar_foto=true;else if(pendiente[n])args.f=pendiente[n];
+  try{
+    await rpc('adviento_guardar',args);
+    datos[n]={dia:n,mensaje:args.m,foto:args.quitar_foto?null:(args.f||(datos[n]&&datos[n].foto)||null)};
+    delete pendiente[n];refrescar(n);contar();sucio(n,false);m.textContent='Guardado ✓';
+  }catch(err){m.textContent=textoError(err);m.classList.add('mal');if(err.message==='sin_sesion')setTimeout(()=>{sesion.borrar();ver('pEntrar')},1500)}
+  g.disabled=false;
+});
+window.addEventListener('beforeunload',e=>{if(document.querySelector('.d.sucio')){e.preventDefault();e.returnValue=''}});
+
+inicio();
+}
+</script>
+</body>
+</html>

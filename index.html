@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendario de Adviento</title>
+<meta name="claude:search" content="Calendario de adviento interactivo con forma de árbol de Navidad: 21 bolas numeradas colgadas del árbol y 3 regalos en la base para los días 22, 23 y 24, bajo un cielo nocturno con nieve. Cada día se abre solo a partir de su fecha de diciembre y los días pasados siguen disponibles. Al abrirlo se ve una foto y un mensaje personal; las ya abiertas quedan encendidas y se pueden volver a abrir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, mágico, de regalo hecho a mano.
+   IDEA: un árbol de Navidad donde cada bola es un día y los últimos tres son regalos bajo el árbol.
+   PICTURE: el árbol entero, centrado, con estrella, guirnaldas, bolas y regalos.
+   COLOUR and TYPE: noche verde pino profunda, árbol verde vivo, bolas rojo/dorado/blanco; Pacifico + Nunito.
+   LAYOUT: título arriba, árbol en el centro, suelo nevado abajo; ventana con foto y mensaje. */
+:root{color-scheme:light dark;--bg1:light-dark(#123a2a,#08180f);--bg2:light-dark(#1f5a40,#0f2c1e);--gold:#f5c451;--red:#d3324a;--snow:#fbf8f2;--card:#fffdf8;--cardink:#2a1d18}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--snow);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg1) 70%) fixed}
+html{background:var(--bg1)}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#nieve{position:fixed;inset:0;pointer-events:none;z-index:0}
+.copo{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.75;animation:caer linear infinite}
+@keyframes caer{to{transform:translate(var(--dx),105vh)}}
+header{position:relative;z-index:1;text-align:center;padding:clamp(22px,4vw,40px) 16px 0}
+h1{font:400 clamp(34px,6vw,52px)/1.1 Pacifico,cursive;margin:0;text-wrap:balance;text-shadow:0 3px 0 #0004}
+.sub{margin:8px auto 0;max-width:32em;opacity:.9}
+.sub b{color:var(--gold)}
+</style>
+<div id="nieve" aria-hidden="true"></div>
+<header>
+  <h1>Calendario de Adviento</h1>
+  <p class="sub" id="sub" hidden>Busca la bola de hoy en el árbol y púlsala para encenderla. Puedes volver a entrar en las que ya están encendidas siempre que quieras.</p>
+</header>
+
+<style>
+main{position:relative;z-index:1;padding:10px 10px 0;display:flex;flex-direction:column;align-items:center}
+.arbol{--b:clamp(46px,12.5vw,78px);--g:clamp(5px,1.6vw,12px);position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(var(--g)*.9);padding:calc(var(--b)*1.05) calc(var(--b)*.45) calc(var(--b)*.35)}
+.copa{position:absolute;inset:0;width:100%;height:100%;z-index:0;filter:drop-shadow(0 14px 24px #0006)}
+.estrella{position:absolute;top:0;left:50%;width:calc(var(--b)*1.05);transform:translateX(-50%);z-index:2;animation:brillo 3s ease-in-out infinite}
+@keyframes brillo{50%{filter:drop-shadow(0 0 16px #f5c451)}}
+.fila{display:flex;gap:var(--g);justify-content:center;position:relative;z-index:1}
+.bola{position:relative;width:var(--b);height:var(--b);border:0;padding:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 32% 28%,#fff8 0 8%,transparent 26%),radial-gradient(circle at 50% 60%,var(--c1),var(--c2));box-shadow:0 5px 10px #0005,inset 0 -5px 10px #0003;transition:transform .25s}
+.bola::before{content:"";position:absolute;top:-7px;left:50%;width:30%;height:9px;transform:translateX(-50%);border-radius:3px 3px 1px 1px;background:linear-gradient(#f8dc8a,#c79a2e)}
+.bola.r{--c1:#e0455d;--c2:#a51f34}.bola.o{--c1:#f7cf63;--c2:#c8941f;color:#6b1020}.bola.w{--c1:#ffffff;--c2:#d8d2c4;color:#a51f34}.bola.v{--c1:#9a4fcf;--c2:#5e2a8a}
+.num{font:400 calc(var(--b)*.42)/1 Pacifico,cursive;position:relative;top:-.06em;text-shadow:0 2px 0 #0002}
+.bola:hover:not(.bloq){transform:scale(1.08) rotate(-4deg)}
+.bola:focus-visible,.regalo:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.dia{filter:saturate(.45) brightness(.62);transition:transform .25s,filter .6s,box-shadow .6s}
+.bloq{cursor:not-allowed;filter:saturate(.3) brightness(.5)}
+.hoy{animation:latido 2s ease-in-out infinite;box-shadow:0 0 0 3px var(--gold)}
+@keyframes latido{50%{transform:scale(1.08)}}
+.dia.abierta{filter:none;animation:luz 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+.bola.abierta{box-shadow:0 0 14px 4px var(--c1),0 0 34px 8px color-mix(in srgb,var(--c1) 55%,transparent),inset 0 -5px 10px #0002}
+.regalo.abierta{box-shadow:0 0 18px 6px color-mix(in srgb,var(--rc) 70%,transparent),0 8px 14px #0005}
+@keyframes luz{50%{filter:brightness(1.25)}}
+.dia.abierta.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{40%{transform:scale(1.3) rotate(8deg)}}
+.agita{animation:agita .4s}
+@keyframes agita{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.base{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--b)*.3);margin-top:calc(var(--b)*-.12);position:relative;z-index:1}
+.tronco{position:absolute;left:50%;bottom:calc(var(--b)*.25);width:calc(var(--b)*.9);height:calc(var(--b)*.75);transform:translateX(-50%);background:linear-gradient(90deg,#5a3520,#7d4a2b 45%,#5a3520);border-radius:4px;z-index:0}
+.regalo{position:relative;z-index:1;border:0;padding:0;cursor:pointer;width:calc(var(--b)*1.25);height:calc(var(--b)*1.05);border-radius:8px;background:linear-gradient(var(--rc),var(--rc)) center/18% 100% no-repeat,linear-gradient(var(--rc),var(--rc)) center/100% 18% no-repeat,linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 8px 14px #0005;display:grid;place-items:center;transition:transform .25s}
+.regalo.grande{width:calc(var(--b)*1.6);height:calc(var(--b)*1.35)}
+.regalo::before{content:"";position:absolute;left:-6%;right:-6%;top:-10%;height:26%;border-radius:6px;background:linear-gradient(var(--rc),var(--rc)) center/18% 100% no-repeat,linear-gradient(160deg,var(--c1),var(--c2));filter:brightness(1.12);box-shadow:0 3px 4px #0003;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.regalo::after{content:"";position:absolute;top:-34%;left:50%;width:46%;height:30%;transform:translateX(-50%);background:radial-gradient(ellipse at 25% 60%,var(--rc) 0 38%,transparent 40%),radial-gradient(ellipse at 75% 60%,var(--rc) 0 38%,transparent 40%);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.regalo .num{background:#fffc;color:#7a1626;border-radius:999px;padding:.12em .42em .02em;font-size:calc(var(--b)*.36);text-shadow:none}
+.regalo.g1{--c1:#3d8fd6;--c2:#235f9c;--rc:#f5c451}.regalo.g2{--c1:#e0455d;--c2:#a51f34;--rc:#fbf8f2}.regalo.g3{--c1:#f7cf63;--c2:#c8941f;--rc:#d3324a}
+.regalo:hover:not(.bloq){transform:translateY(-4px)}
+.regalo.abierta::before{transform:translate(18%,-90%) rotate(18deg)}
+.regalo.abierta::after{transform:translate(-20%,-130%) rotate(18deg)}
+.suelo{width:min(760px,100%);height:44px;margin-top:-14px;background:radial-gradient(ellipse at 50% 0,#fbf8f2 0 55%,transparent 72%);opacity:.92;position:relative;z-index:0}
+.aviso{text-align:center;min-height:1.6em;color:var(--gold);font-weight:700;margin:6px 16px 36px}
+</style>
+<style>
+.login{position:relative;z-index:2;display:grid;place-items:center;padding:24px 16px 60px}
+.login form{width:min(380px,100%);background:var(--card);color:var(--cardink);border-radius:20px;padding:26px 24px;box-shadow:0 24px 60px #0007;display:grid;gap:14px}
+.login h2{font:400 28px/1.1 Pacifico,cursive;margin:0;color:#c2283f;text-align:center}
+.login p{margin:0;text-align:center;opacity:.8;font-size:15px}
+.login label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.login input{font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:2px solid #d8cfbd;background:#fff;color:#2a1d18}
+.login input:focus{outline:none;border-color:#1d5a3c}
+.login .btn{width:100%;margin-top:4px}
+.err{color:#c2283f;font-weight:700;text-align:center;min-height:1.2em;font-size:15px}
+.salir{position:fixed;top:12px;right:12px;z-index:5;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#0006;color:#fff;font-weight:700;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+<section class="login" id="login" hidden>
+  <form id="formLogin">
+    <h2>¡Hola!</h2>
+    <p id="loginTxt">Escribe tu usuario y contraseña para abrir el calendario.</p>
+    <label>Usuario<input id="usuario" autocomplete="username" autocapitalize="none" required></label>
+    <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
+    <button class="btn" id="entrarBtn">Entrar</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</section>
+<button class="salir" id="salir" hidden>Salir</button>
+<main id="app" hidden>
+  <div class="arbol" id="arbol">
+    <svg class="copa" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="50,4 76,36 24,36" fill="#2f8a57"/>
+      <polygon points="50,18 86,60 14,60" fill="#2a7d4f"/>
+      <polygon points="50,34 98,88 2,88" fill="#24704a"/>
+      <path d="M30 30Q50 38 70 30M20 52Q50 64 80 52M10 78Q50 92 90 78" stroke="#f5c451" stroke-width=".7" fill="none" stroke-dasharray="1.6 1.4" opacity=".85"/>
+    </svg>
+    <svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 62,36 96,38 69,58 79,92 50,72 21,92 31,58 4,38 38,36" fill="#f5c451" stroke="#fff2b8" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div id="filas"></div>
+    <div class="base" id="base"><span class="tronco" aria-hidden="true"></span></div>
+  </div>
+  <div class="suelo" aria-hidden="true"></div>
+  <p class="aviso" id="aviso" role="status"></p>
+</main>
+
+<style>
+.velo{position:fixed;inset:0;z-index:10;background:#06140cd9;display:none;place-items:center;padding:16px}
+.velo.on{display:grid}
+.ficha{position:relative;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--cardink);border-radius:20px;box-shadow:0 30px 80px #0008;animation:sube .45s cubic-bezier(.3,.8,.3,1)}
+@keyframes sube{from{transform:translateY(30px) scale(.96);opacity:0}}
+.foto{aspect-ratio:4/5;max-height:62vh;width:100%;background:#f6e7c8;display:grid;place-items:center;overflow:hidden;border-radius:20px 20px 0 0}
+.foto:has(img){aspect-ratio:auto;background:#1b1512}
+.foto img{width:100%;height:auto;max-height:66vh;object-fit:contain;display:block}
+.hueco{text-align:center;color:#a51f34;padding:24px}
+.hueco svg{width:120px;height:120px;display:block;margin:0 auto 10px}
+.texto{padding:20px 24px 24px}
+.texto h2{font:400 32px/1.1 Pacifico,cursive;margin:0 0 8px;color:#c2283f}
+.texto p{margin:0;font-size:18px;white-space:pre-line}
+.ejemplo{font-size:13px;opacity:.6;margin-top:10px;display:block}
+.nav{display:flex;justify-content:center;padding:0 24px 22px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#1d5a3c;color:#fff;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.3;cursor:default}
+.btn:focus-visible,.cerrar:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cerrar{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:24px;cursor:pointer;z-index:2}
+</style>
+<div class="velo" id="velo" aria-hidden="true">
+  <div class="ficha" role="dialog" aria-modal="true" aria-labelledby="titulo">
+    <button class="cerrar" id="cerrar" aria-label="Cerrar">×</button>
+    <div class="foto" id="foto"></div>
+    <div class="texto">
+      <h2 id="titulo"></h2>
+      <p id="mensaje"></p>
+    </div>
+    <div class="nav">
+      <button class="btn" id="volver">Volver al árbol</button>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+{
+const FILAS=[[1],[7,14],[3,19,10],[16,5,21,8],[12,2,18,9,15],[6,20,11,4,17,13]];
+const COLORES=['r','o','w','r','v','o','w','r','o','v','w','r','o','w','v','r','o','w','r','v','o'];
+const REGALOS=[[22,'g1',''],[24,'g2',' grande'],[23,'g3','']];
+const AÑO=2026;
+const $=id=>document.getElementById(id);
+let DIAS={},limite=0,diaHoy=0,actual=0,vistos=new Set();
+
+function pintar(){
+  const hoy=new Date();
+  diaHoy=(hoy.getFullYear()===AÑO&&hoy.getMonth()===11&&hoy.getDate()<=24&&hoy.getDate()===limite)?limite:0;
+  try{vistos=new Set(JSON.parse(localStorage.getItem('adviento-'+AÑO)||'[]'))}catch(e){}
+  const sub=$('sub');sub.hidden=false;
+  if(limite===0) sub.innerHTML='Las bolas empiezan a abrirse el <b>1 de diciembre</b>. ¡Paciencia!';
+  else if(limite===24&&!diaHoy) sub.innerHTML='¡Ya puedes abrir <b>todo el árbol</b>! Feliz Navidad.';
+  else if(diaHoy>=22) sub.innerHTML='¡Ya han llegado los <b>regalos</b>! Ábrelos bajo el árbol.';
+  else sub.textContent='Busca la bola de hoy en el árbol y púlsala para encenderla. Puedes volver a entrar en las que ya están encendidas siempre que quieras.';
+  const clases=n=>`${vistos.has(n)&&n<=limite?' abierta':''}${n>limite?' bloq':''}${n===diaHoy&&!vistos.has(n)?' hoy':''}`;
+  const etiqueta=n=>`Día ${n}${n>limite?', todavía cerrado':''}`;
+  let k=0;
+  $('filas').innerHTML=FILAS.map(f=>`<div class="fila">${f.map(n=>`<button class="dia bola ${COLORES[k++]}${clases(n)}" data-n="${n}" aria-label="${etiqueta(n)}"><span class="num">${n}</span></button>`).join('')}</div>`).join('');
+  $('filas').style.cssText='display:flex;flex-direction:column;align-items:center;gap:inherit;position:relative;z-index:1';
+  $('base').querySelectorAll('.regalo').forEach(r=>r.remove());
+  $('base').insertAdjacentHTML('beforeend',REGALOS.map(([n,c,g])=>`<button class="dia regalo ${c}${g}${clases(n)}" data-n="${n}" aria-label="${etiqueta(n)}"><span class="num">${n}</span></button>`).join(''));
+  document.querySelectorAll('.dia').forEach((b,i)=>b.style.setProperty('--d',(-(i*0.37)%2.6).toFixed(2)+'s'));
+}
+
+async function cargar(){
+  const t=sesion.get();
+  if(!t){verLogin();return}
+  try{
+    const r=await rpc('adviento_calendario',{t});
+    limite=r.limite;DIAS={};(r.dias||[]).forEach(d=>DIAS[d.dia]=d);
+    $('login').hidden=true;$('app').hidden=false;$('salir').hidden=false;
+    pintar();
+  }catch(e){sesion.borrar();verLogin(e.message==='sin_sesion'?textoError(e):'')}
+}
+async function verLogin(msg=''){
+  $('app').hidden=true;$('salir').hidden=true;$('sub').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg;
+  try{
+    if(!(await rpc('adviento_estado'))){
+      $('loginTxt').textContent='El calendario todavía se está preparando. ¡Vuelve pronto!';
+      $('formLogin').querySelectorAll('label,button').forEach(el=>el.hidden=true);
+      return;
+    }
+  }catch(e){}
+  $('usuario').focus();
+}
+$('formLogin').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=$('entrarBtn');b.disabled=true;b.textContent='Entrando…';$('loginErr').textContent='';
+  try{
+    const t=await rpc('adviento_entrar',{u:$('usuario').value,p:$('clave').value});
+    sesion.set(t);$('clave').value='';await cargar();
+  }catch(err){$('loginErr').textContent=textoError(err)}
+  b.disabled=false;b.textContent='Entrar';
+});
+$('salir').onclick=async()=>{const t=sesion.get();sesion.borrar();try{await rpc('adviento_salir',{t})}catch(e){}verLogin()};
+
+const boton=n=>document.querySelector(`.dia[data-n="${n}"]`);
+const hueco=n=>`<div class="hueco"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="52" y="8" width="16" height="12" rx="3" fill="#f5c451"/><circle cx="60" cy="68" r="46" fill="#d3324a"/><path d="M18 60q42 22 84 0" stroke="#f5c451" stroke-width="6" fill="none"/><circle cx="44" cy="50" r="9" fill="#fff6"/></svg>Este día aún no tiene foto</div>`;
+function mostrar(n){
+  actual=n;const d=DIAS[n]||{};
+  const caja=$('foto');
+  if(d.foto){caja.innerHTML='';const img=new Image();img.alt=`Foto del día ${n}`;img.src=d.foto;caja.append(img)}
+  else caja.innerHTML=hueco(n);
+  $('titulo').textContent=`${n} de diciembre`;
+  $('mensaje').textContent=d.mensaje||'Este día aún no tiene mensaje.';
+}
+function verFicha(n){mostrar(n);$('velo').classList.add('on');$('velo').setAttribute('aria-hidden','false');$('cerrar').focus()}
+function abrir(n){
+  const b=boton(n),ya=b.classList.contains('abierta');
+  vistos.add(n);try{localStorage.setItem('adviento-'+AÑO,JSON.stringify([...vistos]))}catch(e){}
+  if(ya){verFicha(n);return}
+  b.classList.remove('hoy');b.classList.add('abierta','pop');
+  setTimeout(()=>{b.classList.remove('pop');verFicha(n)},550);
+}
+function cerrar(){$('velo').classList.remove('on');$('velo').setAttribute('aria-hidden','true');const b=boton(actual);b&&b.focus()}
+
+$('arbol').addEventListener('click',e=>{
+  const b=e.target.closest('.dia');if(!b)return;
+  const n=+b.dataset.n;
+  if(n>limite){
+    const hoy=new Date();
+    const faltan=Math.max(1,Math.round((new Date(AÑO,11,n)-new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()))/864e5));
+    $('aviso').textContent=`¡Aún no! Al día ${n} le ${faltan===1?'falta 1 día':'faltan '+faltan+' días'}.`;
+    b.classList.remove('agita');void b.offsetWidth;b.classList.add('agita');return;
+  }
+  $('aviso').textContent='';
+  abrir(n);
+});
+$('cerrar').onclick=cerrar;$('volver').onclick=cerrar;
+$('velo').addEventListener('click',e=>{if(e.target===$('velo'))cerrar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('velo').classList.contains('on'))cerrar()});
+
+$('nieve').innerHTML=Array.from({length:45},()=>{
+  const s=2+Math.random()*5;
+  return `<i class="copo" style="left:${Math.random()*100}%;width:${s}px;height:${s}px;--dx:${(Math.random()*60-30).toFixed(0)}px;animation-duration:${(8+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s"></i>`;
+}).join('');
+cargar();
+}
+</script>
+</body>
+</html>
