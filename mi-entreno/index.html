@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Entreno</title>
+<meta name="description" content="Tu plan de entrenamiento semanal para el gym o en casa, de volumen o de definición, con cada ejercicio explicado.">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Entreno">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--card2:#20242d;--line:#2a2f3a;--tx:#eef0f4;--mu:#8b93a7;--vol:#ff7a1a;--def:#1fc7e8;--acc:var(--vol);--ok:#3ccf7a;--r:16px}
+body.def{--acc:var(--def)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+a{color:var(--acc)}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 86px)}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;color:#111;font-weight:900;font-size:18px;transition:background .3s}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:-.3px}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;gap:4px;margin-bottom:8px}
+.seg button{padding:11px 6px;border-radius:11px;font-weight:700;color:var(--mu);transition:.2s}
+.seg button.on{background:var(--card2);color:var(--tx);box-shadow:0 1px 0 #ffffff10 inset}
+.seg.obj button.on[data-v=vol]{background:var(--vol);color:#1a0d00}
+.seg.obj button.on[data-v=def]{background:var(--def);color:#00161b}
+.sum{background:var(--card);border-radius:var(--r);padding:14px;margin:12px 0}
+.sum .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{background:var(--card2);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600}
+.pill.acc{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.sum p{margin:10px 0 0;color:var(--mu);font-size:13.5px}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;padding:12px;border-radius:12px;background:var(--card2);font-weight:700;text-align:center}
+.btn.pri{background:var(--acc);color:#111}
+.btn:disabled{opacity:.5}
+.day{background:var(--card);border-radius:var(--r);margin:10px 0;overflow:hidden}
+.dh{display:flex;align-items:center;gap:10px;padding:13px 14px;width:100%;text-align:left}
+.dn{width:34px;height:34px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-weight:800;flex:none}
+.day.done .dn{background:var(--ok);color:#06210f}
+.dt{flex:1;min-width:0}.dt b{display:block}.dt small{color:var(--mu)}
+.chev{color:var(--mu);transition:.2s}.day.open .chev{transform:rotate(90deg)}
+.dbody{display:none;padding:0 10px 12px}.day.open .dbody{display:block}
+.ex{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:13px;padding:7px 8px 7px 7px;margin-top:7px}
+.thumb{width:74px;height:62px;border-radius:10px;background:#12151b;flex:none;overflow:hidden}
+.thumb svg{width:100%;height:100%;display:block}
+.exi{flex:1;min-width:0;text-align:left;padding:2px 0}
+.exi .z{font-size:11.5px;color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.exi b{display:block;font-size:14.5px;line-height:1.25;margin:1px 0 3px}
+.exi small{color:var(--mu);font-size:12.5px}
+.sw{flex:none;width:40px;height:40px;border-radius:11px;background:var(--card);display:grid;place-items:center;font-size:17px}
+.warm{font-size:13px;color:var(--mu);padding:8px 6px 0}
+.dfoot{display:flex;gap:8px;margin-top:10px}
+.dfoot .btn{padding:10px;font-size:14px}
+.day.done .bdone{background:var(--ok);color:#06210f}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#0f1115ee;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+.nav div{display:flex;max-width:560px;width:100%}
+.nav button{flex:1;padding:6px 0;color:var(--mu);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button span{font-size:20px}
+.nav button.on{color:var(--acc)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 13px;border-radius:99px;background:var(--card);font-weight:600;font-size:13.5px;color:var(--mu)}
+.chip.on{background:var(--acc);color:#111}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.card{background:var(--card);border-radius:14px;padding:7px;text-align:left}
+.card .thumb{width:100%;height:auto;aspect-ratio:1.2}
+.card b{display:block;font-size:13.5px;line-height:1.25;margin:6px 3px 2px}
+.card small{display:block;color:var(--mu);font-size:11.5px;margin:0 3px 3px}
+h2{font-size:17px;margin:18px 2px 8px}
+.info{background:var(--card);border-radius:var(--r);padding:4px 16px;margin-bottom:10px}
+.info p,.info li{color:#c9cfdb;font-size:14px}
+.info ul{padding-left:18px}
+.src a{display:block;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;font-size:14px}
+.src a:first-child{border:0}
+.src small{display:block;color:var(--mu)}
+/* hojas */
+.ov{position:fixed;inset:0;background:#000a;display:none;z-index:20;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 18px);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet h3{margin:4px 0 2px;font-size:20px;line-height:1.2}
+.sheet .sub{color:var(--mu);font-size:13.5px;margin-bottom:10px}
+.stage{background:#12151b;border-radius:18px;overflow:hidden;position:relative}
+.stage svg{display:block;width:100%}
+.stage .ctl{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.stage .ctl button{background:#000a;border-radius:99px;padding:6px 11px;font-size:12.5px;font-weight:700}
+.stage .ctl button.on{background:var(--acc);color:#111}
+.dose{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+.dose div{background:var(--card);border-radius:12px;padding:9px;text-align:center}
+.dose b{display:block;font-size:16px}.dose small{color:var(--mu);font-size:11.5px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
+.steps li{counter-increment:s;position:relative;padding:9px 10px 9px 42px;background:var(--card);border-radius:12px;margin:6px 0;font-size:14.5px}
+.steps li::before{content:counter(s);position:absolute;left:10px;top:9px;width:22px;height:22px;border-radius:7px;background:var(--acc);color:#111;font-weight:800;display:grid;place-items:center;font-size:12.5px}
+.errs li{background:#2a1618;border-radius:12px;padding:9px 12px;margin:6px 0;list-style:none;font-size:14px}
+.errs{padding:0;margin:8px 0}
+.lbl{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);margin:14px 2px 4px}
+.opt{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:13px;padding:7px;margin:7px 0;width:100%;text-align:left;border:2px solid transparent}
+.opt.cur{border-color:var(--acc)}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin-top:3px}
+.tag.rec{background:color-mix(in srgb,var(--acc) 25%,transparent);color:var(--acc)}
+.tag.old{background:#2b2f3a;color:var(--mu)}
+.tag.new{background:#173b27;color:#5fe39a}
+.tag.last{background:#3a2a16;color:#ffb36b}
+.see{flex:none;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:12.5px;font-weight:700}
+/* login y asistente */
+.full{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;overflow:auto}
+.full.on{display:block}
+.box{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 34px) 20px 40px}
+.hero{text-align:center;margin-bottom:18px}
+.hero .logo{width:64px;height:64px;font-size:34px;border-radius:20px;margin:0 auto 10px}
+.hero h2{margin:0;font-size:26px}.hero p{color:var(--mu);margin:6px 0 0}
+.hero .demo{background:var(--card);border-radius:18px;margin:16px 0 0;overflow:hidden}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin:16px 0 12px}
+.tabs2 button{padding:10px;border-radius:9px;font-weight:700;color:var(--mu)}
+.tabs2 button.on{background:var(--card2);color:var(--tx)}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;margin:5px 0}
+input:focus{outline:2px solid var(--acc);border-color:transparent}
+.amsg{min-height:20px;font-size:13.5px;margin:6px 2px}.amsg.err{color:#ff8a8a}.amsg.ok{color:#7fe0a6}
+.q{margin:20px 0 8px;font-weight:800;font-size:17px}
+.qs{color:var(--mu);font-size:13.5px;margin:-4px 0 8px}
+.pick{display:grid;gap:8px}
+.pick.c3{grid-template-columns:repeat(3,1fr)}.pick.c2{grid-template-columns:1fr 1fr}
+.pick button{background:var(--card);border-radius:13px;padding:13px 6px;font-weight:700;border:2px solid transparent}
+.pick button small{display:block;font-weight:500;color:var(--mu);font-size:12px}
+.pick button.on{border-color:var(--acc);background:var(--card2)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:10px 16px;border-radius:99px;font-size:14px;z-index:40;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.st{color:var(--mu);font-size:12px;text-align:center;margin:14px 0}
+.empty{color:var(--mu);text-align:center;padding:30px 10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">M</div>
+    <h1>Mi Entreno</h1>
+    <button class="ib" id="bInst" hidden title="Instalar en el móvil">📲</button>
+    <button class="ib" id="bCfg" title="Días y tiempo">⚙️</button>
+  </header>
+  <div class="seg" id="segLugar"><button data-v="gym">🏋️ Gym</button><button data-v="casa">🏠 En casa</button></div>
+  <div class="seg obj" id="segObj"><button data-v="vol">💪 Volumen</button><button data-v="def">🔥 Definición</button></div>
+
+  <section id="tab-plan"></section>
+  <section id="tab-ej" hidden></section>
+  <section id="tab-info" hidden></section>
+  <div class="st" id="st"></div>
+</div>
+
+<nav class="nav"><div id="nav">
+  <button data-t="plan" class="on"><span>📅</span>Mi semana</button>
+  <button data-t="ej"><span>🎬</span>Ejercicios</button>
+  <button data-t="info"><span>📚</span>Cómo funciona</button>
+</div></nav>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<!-- entrar -->
+<div class="full" id="auth">
+  <div class="box">
+    <div class="hero"><div class="logo">M</div><h2>Mi Entreno</h2><p>Tu plan semanal para el gym o en casa, con cada ejercicio explicado.</p><div class="demo" id="demo"></div></div>
+    <div class="tabs2"><button id="mIn" class="on">Entrar</button><button id="mUp">Crear cuenta</button></div>
+    <form id="af" autocomplete="on">
+      <input id="aE" type="email" placeholder="Tu correo" autocomplete="email" required>
+      <input id="aP" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" required>
+      <div class="amsg" id="aMsg"></div>
+      <button class="btn pri" style="width:100%" id="aGo">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<!-- asistente: días y tiempo -->
+<div class="full" id="wiz">
+  <div class="box">
+    <div class="hero"><div class="logo">M</div><h2 id="wTit">Vamos a crear tu plan</h2><p>Con esto la app reparte los ejercicios de la semana.</p></div>
+    <div class="q">¿Cuántos días a la semana vas a entrenar?</div>
+    <div class="pick c3" id="wDias"></div>
+    <div class="q">¿Cuánto tiempo tienes cada día?</div>
+    <div class="qs">Contando el calentamiento.</div>
+    <div class="pick c3" id="wMin"></div>
+    <div id="wFirst">
+      <div class="q">¿Dónde vas a entrenar?</div>
+      <div class="pick c2" id="wLugar"><button data-v="gym">🏋️ Gym</button><button data-v="casa">🏠 En casa</button></div>
+      <div class="q">¿Cuál es tu objetivo?</div>
+      <div class="pick c2" id="wObj"><button data-v="vol">💪 Volumen<small>Ganar músculo</small></button><button data-v="def">🔥 Definición<small>Perder grasa sin perder músculo</small></button></div>
+    </div>
+    <div class="btns" style="margin-top:22px"><button class="btn" id="wCancel" hidden>Cancelar</button><button class="btn pri" id="wGo" disabled>Crear mi plan</button></div>
+    <p class="st">Podrás cambiarlo cuando quieras con ⚙️</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script src="/anim.js"></script>
+<script src="/posturas.js"></script>
+<script src="/ejercicios.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = 'mientreno-v1';
+const BY = Object.fromEntries(EJ.map(e => [e.id, e]));
+const COMP = new Set(['cuad', 'cuadU', 'hinge', 'glute', 'pecho', 'pechoI', 'espV', 'espR', 'hombro']);
+const DIAS_OPC = [1, 2, 3, 4, 5, 6];
+const MIN_OPC = [[30, '30 min'], [45, '45 min'], [60, '1 hora'], [75, '1 h 15'], [90, '1 h 30'], [120, '2 horas']];
+const SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const REPARTO = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+
+// tipos de día (orden = prioridad: si hay poco tiempo se quitan los del final)
+const DIA = {
+  FA: { n: 'Cuerpo completo A', s: ['cuad', 'pecho', 'espR', 'hinge', 'hombro', 'espV', 'lateral', 'bic', 'tri', 'core'] },
+  FB: { n: 'Cuerpo completo B', s: ['hinge', 'espV', 'pechoI', 'cuadU', 'espR', 'pechoA', 'post', 'tri', 'bic', 'core'] },
+  FC: { n: 'Cuerpo completo C', s: ['cuadU', 'espR', 'pecho', 'glute', 'hombro', 'espV', 'femA', 'bic', 'tri', 'core'] },
+  T:  { n: 'Torso', s: ['pecho', 'espV', 'hombro', 'espR', 'pechoI', 'lateral', 'bic', 'tri', 'post', 'core'] },
+  T2: { n: 'Torso (variante)', s: ['espR', 'pechoI', 'espV', 'hombro', 'pecho', 'post', 'tri', 'bic', 'lateral', 'core'] },
+  P:  { n: 'Pierna', s: ['cuad', 'hinge', 'cuadU', 'glute', 'femA', 'cuadA', 'gem', 'core'] },
+  P2: { n: 'Pierna (variante)', s: ['hinge', 'cuadU', 'cuad', 'glute', 'femA', 'gem', 'cuadA', 'core'] },
+  E:  { n: 'Empuje: pecho, hombro y tríceps', s: ['pecho', 'hombro', 'pechoI', 'lateral', 'tri', 'pechoA', 'tri', 'core'] },
+  Ti: { n: 'Tirón: espalda y bíceps', s: ['espV', 'espR', 'post', 'bic', 'espV', 'espR', 'bic', 'core'] }
+};
+const SPLIT = { 1: ['FA'], 2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['T', 'P', 'T2', 'P2'], 5: ['T', 'P', 'E', 'Ti', 'P2'], 6: ['E', 'Ti', 'P', 'E', 'Ti', 'P2'] };
+const SPLIT_TXT = { 1: 'cuerpo completo', 2: 'cuerpo completo A/B', 3: 'cuerpo completo A/B/C', 4: 'torso / pierna', 5: 'torso / pierna / empuje / tirón / pierna', 6: 'empuje / tirón / pierna (dos veces)' };
+
+// series, repeticiones y descansos según dónde y para qué
+function dosis(lugar, obj, cat, iso) {
+  if (cat === 'cardio') return null;
+  const comp = COMP.has(cat);
+  if (iso) return { r: obj === 'vol' ? '30–45 s' : '30–45 s', d: obj === 'vol' ? '60 s' : '30–45 s' };
+  if (cat === 'core') return { r: obj === 'vol' ? '10–15' : '15–20', d: obj === 'vol' ? '60 s' : '30–45 s' };
+  if (lugar === 'gym') {
+    if (obj === 'vol') return comp ? { r: '6–10', d: '2 min' } : { r: '10–12', d: '75 s' };
+    return comp ? { r: '8–12', d: '90 s' } : { r: '12–15', d: '45–60 s' };
+  }
+  if (obj === 'vol') return comp ? { r: '8–15', d: '90 s' } : { r: '12–20', d: '60 s' };
+  return comp ? { r: '12–20', d: '45 s' } : { r: '15–20', d: '30–45 s' };
+}
+const SET_MIN = { 'gym-vol': 2.5, 'gym-def': 1.75, 'casa-vol': 2.0, 'casa-def': 1.4 }; // minutos por serie con descanso
+const CALENT = 8;
+const cardioMin = (obj, min) => obj !== 'def' ? 0 : min <= 30 ? 0 : min <= 45 ? 10 : min <= 60 ? 15 : min <= 90 ? 20 : 30;
+
+const opciones = (cat, lugar) => EJ.filter(e => e.c === cat && e.p.includes(lugar === 'gym' ? 'g' : 'c'));
+
+// ---------- estado ----------
+let S = { cfg: null, lugar: 'gym', obj: 'vol', plans: {} };
+const key = () => S.lugar + '-' + S.obj;
+function loadLocal() { try { const o = JSON.parse(localStorage.getItem(LS)); if (o && typeof o === 'object') S = { ...S, ...o }; } catch (e) {} }
+
+// última semana en la que se hizo cada ejercicio
+function historial(pl) {
+  const h = {};
+  (pl.log || []).forEach((w, i) => w.forEach(id => { h[id] = i + 1; }));
+  return h;
+}
+function elegir(cat, lugar, h, usados, salto) {
+  const ops = opciones(cat, lugar);
+  if (!ops.length) return null;
+  const libres = ops.filter(e => !usados.has(e.id));
+  const pool = libres.length ? libres : ops;
+  // el que hace más tiempo que no haces; si empatan, rota según la semana
+  return pool.map((e, i) => ({ e, k: (h[e.id] || -1000) * 100 + ((i + pool.length - (salto % pool.length)) % pool.length) }))
+    .sort((a, b) => a.k - b.k)[0].e.id;
+}
+function construir(lugar, obj, cfg, prev) {
+  const pl = { semana: prev ? prev.semana : 1, log: prev ? prev.log : [], dias: [], hecho: {} };
+  const h = historial(pl), usados = new Set();
+  const per = SET_MIN[lugar + '-' + obj], car = cardioMin(obj, cfg.min);
+  const series = Math.floor((cfg.min - CALENT - car) / per);
+  const extra = obj === 'vol' && cfg.min >= 75;
+  const nEj = Math.max(3, Math.min(9, Math.round(series / (extra ? 3.4 : 3))));
+  SPLIT[cfg.dias].forEach((tp, di) => {
+    const slots = DIA[tp].s.slice(0, nEj);
+    let quedan = series - slots.length * 3;
+    const items = slots.map(cat => {
+      let sets = 3;
+      if (quedan > 0 && COMP.has(cat)) { sets = 4; quedan--; }
+      const id = elegir(cat, lugar, h, usados, pl.semana - 1);
+      if (id) usados.add(id);
+      return { cat, ex: id, sets };
+    }).filter(x => x.ex);
+    const d = { tipo: tp, items };
+    if (car) { const id = elegir('cardio', lugar, h, usados, pl.semana - 1); usados.add(id); d.cardio = { ex: id, min: car, hiit: lugar === 'casa' || di % 2 === 1 }; }
+    pl.dias.push(d);
+  });
+  return pl;
+}
+function planActual() {
+  if (!S.cfg) return null;
+  let pl = S.plans[key()];
+  if (!pl || pl.dias.length !== S.cfg.dias || pl.min !== S.cfg.min) {
+    pl = construir(S.lugar, S.obj, S.cfg, pl);
+    pl.min = S.cfg.min;
+    S.plans[key()] = pl; guardar();
+  }
+  return pl;
+}
+function nuevaSemana() {
+  const pl = planActual();
+  const ids = [];
+  pl.dias.forEach(d => { d.items.forEach(i => ids.push(i.ex)); if (d.cardio) ids.push(d.cardio.ex); });
+  pl.log = [...(pl.log || []), ids].slice(-12);
+  pl.semana++;
+  const nuevo = construir(S.lugar, S.obj, S.cfg, pl);
+  nuevo.min = S.cfg.min;
+  S.plans[key()] = nuevo; guardar(); pintar();
+  toast('Semana ' + nuevo.semana + ': ejercicios cambiados');
+}
+
+// ---------- dibujo ----------
+const THUMB = {};
+function miniatura(id, t = 0.5) {
+  const k = id + t;
+  if (!THUMB[k]) { const e = BY[id]; try { THUMB[k] = Muneco.svg(ANIM[e.an[0]](...e.an.slice(1)), t, { aspect: 1.2 }); } catch (er) { THUMB[k] = ''; } }
+  return THUMB[k];
+}
+const animDe = e => ANIM[e.an[0]](...e.an.slice(1));
+function duracion(d) {
+  const per = SET_MIN[key()];
+  return Math.round(CALENT + d.items.reduce((a, i) => a + i.sets * per, 0) + (d.cardio ? d.cardio.min : 0));
+}
+const horas = m => m < 60 ? m + ' min' : (Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) : ''));
+
+let abiertos = new Set([0]);
+function pintar() {
+  document.body.classList.toggle('def', S.obj === 'def');
+  document.querySelectorAll('#segLugar button').forEach(b => b.classList.toggle('on', b.dataset.v === S.lugar));
+  document.querySelectorAll('#segObj button').forEach(b => b.classList.toggle('on', b.dataset.v === S.obj));
+  pintarPlan(); pintarEj(); pintarInfo();
+}
+function pintarPlan() {
+  const pl = planActual(), box = $('#tab-plan');
+  if (!pl) { box.innerHTML = '<div class="empty">Configura tu plan con ⚙️</div>'; return; }
+  const cfg = S.cfg, hechos = Object.values(pl.hecho || {}).filter(Boolean).length;
+  const guia = S.obj === 'vol'
+    ? (S.lugar === 'gym' ? 'Volumen en el gym: pesos que te dejen a 1–2 repeticiones del fallo. Cuando completes todas las series con el máximo de repeticiones, sube el peso.' : 'Volumen en casa: haz cada serie hasta quedarte a 1–2 repeticiones del fallo. Si haces más de 20 fácil, pasa a la variante más difícil o añade peso (mochila).')
+    : (S.lugar === 'gym' ? 'Definición en el gym: mantén pesos exigentes para no perder músculo, descansos más cortos y cardio al final. Lo que más cuenta es comer un poco menos de lo que gastas.' : 'Definición en casa: ritmo alto con descansos cortos y cardio al final. Lo que más cuenta es comer un poco menos de lo que gastas.');
+  let h = `<div class="sum"><div class="row"><span class="pill acc">Semana ${pl.semana}</span><span class="pill">${cfg.dias} ${cfg.dias === 1 ? 'día' : 'días'}</span><span class="pill">${horas(cfg.min)} / día</span><span class="pill">${hechos}/${pl.dias.length} hechos</span></div>
+    <p>${guia}</p>
+    <div class="btns"><button class="btn" id="bNueva">🔄 Semana nueva</button><button class="btn" id="bCfg2">⚙️ Días y tiempo</button></div></div>`;
+  const dias = REPARTO[cfg.dias];
+  pl.dias.forEach((d, i) => {
+    const done = !!(pl.hecho || {})[i], op = abiertos.has(i);
+    h += `<div class="day ${done ? 'done' : ''} ${op ? 'open' : ''}" data-d="${i}">
+      <button class="dh" data-tog="${i}"><span class="dn">${done ? '✓' : i + 1}</span><span class="dt"><b>${esc(DIA[d.tipo].n)}</b><small>${SEMANA[dias[i]]} (sugerido) · ${d.items.length} ejercicios · ~${duracion(d)} min</small></span><span class="chev">›</span></button>
+      <div class="dbody"><div class="warm">🔥 Calentamiento (${CALENT} min): 5 min de cardio suave y 1–2 series ligeras del primer ejercicio.</div>`;
+    d.items.forEach((it, j) => {
+      const e = BY[it.ex], ds = dosis(S.lugar, S.obj, it.cat, e.iso);
+      h += `<div class="ex"><button class="thumb" data-ver="${e.id}" data-d="${i}" data-j="${j}">${miniatura(e.id)}</button>
+        <button class="exi" data-ver="${e.id}" data-d="${i}" data-j="${j}"><span class="z">${esc(CATS[it.cat].n)}</span><b>${esc(e.n)}</b><small>${it.sets} series × ${ds.r} · descanso ${ds.d}</small></button>
+        <button class="sw" data-cam="${i}:${j}" title="Cambiar ejercicio">🔁</button></div>`;
+    });
+    if (d.cardio) {
+      const e = BY[d.cardio.ex];
+      h += `<div class="ex"><button class="thumb" data-ver="${e.id}" data-d="${i}" data-j="c">${miniatura(e.id, 0.25)}</button>
+        <button class="exi" data-ver="${e.id}" data-d="${i}" data-j="c"><span class="z">Cardio final</span><b>${esc(e.n)}</b><small>${d.cardio.min} min · ${d.cardio.hiit ? 'intervalos: 30 s fuerte / 60 s suave' : 'ritmo constante (puedes hablar, pero cuesta)'}</small></button>
+        <button class="sw" data-cam="${i}:c" title="Cambiar ejercicio">🔁</button></div>`;
+    }
+    h += `<div class="dfoot"><button class="btn bdone" data-done="${i}">${done ? '✓ Hecho' : 'Marcar como hecho'}</button></div></div></div>`;
+  });
+  h += `<p class="st">Cada semana nueva la app cambia los ejercicios por otros de la misma zona para no repetir siempre los mismos.</p>`;
+  box.innerHTML = h;
+}
+
+let filtroZona = 'Todas';
+function pintarEj() {
+  const box = $('#tab-ej');
+  const zonas = ['Todas', 'Pecho', 'Espalda', 'Hombro', 'Brazo', 'Pierna', 'Core', 'Cardio'];
+  const lista = EJ.filter(e => e.p.includes(S.lugar === 'gym' ? 'g' : 'c') && (filtroZona === 'Todas' || CATS[e.c].z === filtroZona));
+  box.innerHTML = `<div class="chips">${zonas.map(z => `<button class="chip ${z === filtroZona ? 'on' : ''}" data-z="${z}">${z}</button>`).join('')}</div>
+    <div class="grid">${lista.map(e => `<button class="card" data-ver="${e.id}"><div class="thumb">${miniatura(e.id)}</div><b>${esc(e.n)}</b><small>${esc(CATS[e.c].n)}</small></button>`).join('')}</div>
+    <p class="st">${lista.length} ejercicios ${S.lugar === 'gym' ? 'de gym' : 'para casa'}. Toca uno para ver cómo se hace.</p>`;
+}
+function pintarInfo() {
+  const c = S.cfg || { dias: 3, min: 60 };
+  $('#tab-info').innerHTML = `
+  <h2>Cómo se hace tu plan</h2>
+  <div class="info"><ul>
+    <li><b>Reparto de la semana:</b> con ${c.dias} ${c.dias === 1 ? 'día' : 'días'} se usa <b>${SPLIT_TXT[c.dias]}</b>, para que cada músculo se trabaje unas 2 veces por semana siempre que se pueda. Las revisiones científicas encuentran que entrenar cada músculo 2 veces por semana da mejores resultados que 1.</li>
+    <li><b>Cantidad de ejercicios:</b> sale del tiempo que tienes. Se restan ${CALENT} min de calentamiento (y el cardio en definición) y se calcula cuántas series caben según el descanso. Más series por semana = más crecimiento muscular (lo ideal son unas 10 series por músculo a la semana).</li>
+    <li><b>Volumen:</b> pesos medios-altos, 6–12 repeticiones y 1–2 min de descanso, que es la zona que recomienda el Colegio Americano de Medicina del Deporte (ACSM) para ganar músculo.</li>
+    <li><b>Definición:</b> sigues entrenando con fuerza para no perder músculo, con más repeticiones (hasta 15–20), descansos más cortos y cardio al final. La grasa se pierde sobre todo comiendo un poco menos de lo que gastas.</li>
+    <li><b>En casa:</b> sin pesas, la intensidad viene de acercarte al fallo y de pasar a variantes más difíciles o añadir peso con una mochila.</li>
+    <li><b>Rotación:</b> cada ejercicio se elige entre varios de la misma zona. Con «Semana nueva» la app pone primero el que hace más tiempo que no haces, y tú puedes cambiar cualquiera con 🔁.</li>
+  </ul></div>
+  <h2>Fuentes</h2>
+  <div class="info src">
+    <a href="https://acsm.org/resistance-training-guidelines-update/" target="_blank" rel="noopener">ACSM 2026 · Nuevas recomendaciones de entrenamiento de fuerza<small>Unas 10 series por grupo muscular a la semana para ganar músculo; lo más importante es la constancia.</small></a>
+    <a href="https://pubmed.ncbi.nlm.nih.gov/19204579/" target="_blank" rel="noopener">ACSM · Modelos de progresión en entrenamiento de fuerza<small>6–12 repeticiones y 1–2 min de descanso para hipertrofia; 10–15 repeticiones con descansos cortos para resistencia.</small></a>
+    <a href="https://pubmed.ncbi.nlm.nih.gov/27102172/" target="_blank" rel="noopener">Schoenfeld y col. · Frecuencia de entrenamiento e hipertrofia<small>Entrenar cada músculo 2 veces por semana da mejores resultados que 1.</small></a>
+    <a href="https://researchgate.net/profile/Brad-Schoenfeld/publication/305455324_Dose-response_relationship_between_weekly_resistance_training_volume_and_increases_in_muscle_mass_A_systematic_review_and_meta-analysis" target="_blank" rel="noopener">Schoenfeld y col. · Volumen semanal y masa muscular<small>Más series semanales por músculo, más crecimiento (10 o más funciona mejor).</small></a>
+    <a href="https://www.ncbi.nlm.nih.gov/books/NBK566048/" target="_blank" rel="noopener">OMS · Directrices de actividad física<small>Adultos: fuerza de los grandes grupos musculares 2 o más días a la semana y 150–300 min de actividad aeróbica moderada.</small></a>
+  </div>
+  <h2>Antes de empezar</h2>
+  <div class="info"><p>Si tienes alguna lesión, problema de salud o hace mucho que no entrenas, consulta antes con un profesional. Si un ejercicio te duele (dolor, no cansancio), páralo y cámbialo por otro con 🔁.</p></div>
+  <div class="btns"><button class="btn" id="bOut">Cerrar sesión</button></div>
+  <p class="st" id="stCuenta"></p>`;
+  if (user) $('#stCuenta').textContent = 'Cuenta: ' + user.email;
+}
+
+// ---------- hojas ----------
+const ov = $('#ov'), sh = $('#sheet');
+function abrir(html) { Muneco.stopAll(); sh.innerHTML = '<div class="grab"></div>' + html; ov.classList.add('on'); sh.scrollTop = 0; }
+function cerrar() { ov.classList.remove('on'); Muneco.stopAll(); }
+ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+
+function verEjercicio(id, ctx) {
+  const e = BY[id];
+  let ds = null, sets = null, extra = '';
+  if (ctx && ctx.d != null) {
+    const d = planActual().dias[ctx.d];
+    if (ctx.j === 'c') extra = `<div class="dose"><div><b>${d.cardio.min} min</b><small>duración</small></div><div style="grid-column:span 2"><b>${d.cardio.hiit ? 'Intervalos' : 'Constante'}</b><small>${d.cardio.hiit ? '30 s fuerte / 60 s suave' : 'puedes hablar, pero cuesta'}</small></div></div>`;
+    else { const it = d.items[ctx.j]; sets = it.sets; ds = dosis(S.lugar, S.obj, it.cat, e.iso); }
+  } else if (e.c !== 'cardio') { ds = dosis(S.lugar, S.obj, e.c, e.iso); sets = 3; }
+  if (ds) extra = `<div class="dose"><div><b>${sets}</b><small>series</small></div><div><b>${ds.r}</b><small>${e.iso ? 'aguantando' : 'repeticiones'}</small></div><div><b>${ds.d}</b><small>descanso</small></div></div>`;
+  abrir(`<h3>${esc(e.n)}</h3><div class="sub">${esc(e.m)}</div>
+    <div class="stage" id="stage"></div>
+    ${extra}
+    <div class="lbl">Cómo se hace</div><ol class="steps">${e.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <div class="lbl">Errores a evitar</div><ul class="errs">${e.e.map(x => `<li>⚠️ ${esc(x)}</li>`).join('')}</ul>
+    ${ctx && ctx.d != null ? `<div class="btns"><button class="btn" data-cam="${ctx.d}:${ctx.j}">🔁 Cambiar por otro</button><button class="btn pri" data-cerrar>Entendido</button></div>` : `<div class="btns"><button class="btn pri" data-cerrar>Entendido</button></div>`}`);
+  const st = $('#stage'), cont = document.createElement('div');
+  st.appendChild(cont);
+  const pl = Muneco.play(cont, animDe(e), { label: e.n, aspect: 1.35 });
+  const ctl = document.createElement('div'); ctl.className = 'ctl';
+  ctl.innerHTML = '<button data-sp="0.5">Lento</button><button data-sp="1" class="on">Normal</button>';
+  st.appendChild(ctl);
+  ctl.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; pl.speed = +b.dataset.sp; pl.t0 = performance.now(); ctl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+}
+
+function cambiar(di, j) {
+  const pl = planActual(), d = pl.dias[di];
+  const cat = j === 'c' ? 'cardio' : d.items[j].cat;
+  const cur = j === 'c' ? d.cardio.ex : d.items[j].ex;
+  const h = historial(pl);
+  const enSemana = new Set();
+  pl.dias.forEach(x => { x.items.forEach(i => enSemana.add(i.ex)); if (x.cardio) enSemana.add(x.cardio.ex); });
+  const ops = opciones(cat, S.lugar);
+  const rec = ops.filter(e => e.id !== cur && !enSemana.has(e.id)).sort((a, b) => (h[a.id] || -1000) - (h[b.id] || -1000))[0];
+  const tag = e => {
+    if (e.id === cur) return '<span class="tag rec">Elegido ahora</span>';
+    if (rec && e.id === rec.id) return '<span class="tag rec">Recomendado para alternar</span>';
+    if (enSemana.has(e.id)) return '<span class="tag old">Ya está en otro día de esta semana</span>';
+    if (!h[e.id]) return '<span class="tag new">No lo has hecho aún</span>';
+    const hace = pl.semana - h[e.id];
+    return hace <= 1 ? '<span class="tag last">Lo hiciste la semana pasada</span>' : `<span class="tag old">Hace ${hace} semanas</span>`;
+  };
+  abrir(`<h3>Elige ejercicio</h3><div class="sub">${esc(CATS[cat].n)} · ${S.lugar === 'gym' ? 'Gym' : 'En casa'}</div>
+    ${ops.map(e => `<div class="opt ${e.id === cur ? 'cur' : ''}"><button class="thumb" data-pick="${e.id}">${miniatura(e.id)}</button>
+      <button class="exi" data-pick="${e.id}"><b>${esc(e.n)}</b>${tag(e)}</button>
+      <button class="see" data-ver="${e.id}">Ver</button></div>`).join('')}`);
+  sh.onpick = id => {
+    if (j === 'c') d.cardio.ex = id; else d.items[j].ex = id;
+    guardar(); cerrar(); pintar(); toast('Cambiado por: ' + BY[id].n);
+  };
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ver],[data-cam],[data-tog],[data-done],[data-pick],[data-cerrar],[data-z],#bNueva,#bCfg2,#bOut');
+  if (!t) return;
+  if (t.dataset.pick) { sh.onpick && sh.onpick(t.dataset.pick); return; }
+  if (t.dataset.ver) { const ctx = t.dataset.d != null ? { d: +t.dataset.d, j: t.dataset.j === 'c' ? 'c' : +t.dataset.j } : null; verEjercicio(t.dataset.ver, ctx); return; }
+  if (t.dataset.cam) { const [a, b] = t.dataset.cam.split(':'); cambiar(+a, b === 'c' ? 'c' : +b); return; }
+  if (t.dataset.tog) { const i = +t.dataset.tog; abiertos.has(i) ? abiertos.delete(i) : abiertos.add(i); t.closest('.day').classList.toggle('open'); return; }
+  if (t.dataset.done) { const pl = planActual(), i = +t.dataset.done; pl.hecho = pl.hecho || {}; pl.hecho[i] = !pl.hecho[i]; guardar(); pintarPlan(); if (pl.hecho[i]) toast('¡Día ' + (i + 1) + ' hecho! 💪'); return; }
+  if (t.dataset.cerrar != null) { cerrar(); return; }
+  if (t.dataset.z) { filtroZona = t.dataset.z; pintarEj(); return; }
+  if (t.id === 'bNueva') { if (confirm('¿Empezar una semana nueva? Se cambiarán los ejercicios por otros de la misma zona.')) nuevaSemana(); return; }
+  if (t.id === 'bCfg2') { asistente(false); return; }
+  if (t.id === 'bOut') { salir(); return; }
+});
+
+// pestañas y selectores
+function tab(t) {
+  ['plan', 'ej', 'info'].forEach(x => { $('#tab-' + x).hidden = x !== t; });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  window.scrollTo(0, 0);
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); });
+$('#segLugar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.lugar) return; S.lugar = b.dataset.v; filtroZona = 'Todas'; abiertos = new Set([0]); guardar(); pintar(); });
+$('#segObj').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.obj) return; S.obj = b.dataset.v; abiertos = new Set([0]); guardar(); pintar(); });
+$('#bCfg').addEventListener('click', () => asistente(false));
+
+// ---------- asistente ----------
+let W = {};
+function asistente(primera) {
+  W = { dias: S.cfg ? S.cfg.dias : null, min: S.cfg ? S.cfg.min : null, lugar: primera ? null : S.lugar, obj: primera ? null : S.obj };
+  $('#wTit').textContent = primera ? 'Vamos a crear tu plan' : 'Cambiar días y tiempo';
+  $('#wFirst').hidden = !primera; $('#wCancel').hidden = primera;
+  $('#wGo').textContent = primera ? 'Crear mi plan' : 'Guardar';
+  $('#wDias').innerHTML = DIAS_OPC.map(d => `<button data-v="${d}">${d}<small>${d === 1 ? 'día' : 'días'}</small></button>`).join('');
+  $('#wMin').innerHTML = MIN_OPC.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
+  wPint(); $('#wiz').classList.add('on');
+}
+function wPint() {
+  document.querySelectorAll('#wDias button').forEach(b => b.classList.toggle('on', +b.dataset.v === W.dias));
+  document.querySelectorAll('#wMin button').forEach(b => b.classList.toggle('on', +b.dataset.v === W.min));
+  document.querySelectorAll('#wLugar button').forEach(b => b.classList.toggle('on', b.dataset.v === W.lugar));
+  document.querySelectorAll('#wObj button').forEach(b => b.classList.toggle('on', b.dataset.v === W.obj));
+  $('#wGo').disabled = !(W.dias && W.min && W.lugar && W.obj);
+}
+$('#wiz').addEventListener('click', e => {
+  const b = e.target.closest('.pick button'); if (!b) return;
+  const p = b.parentElement.id, v = b.dataset.v;
+  if (p === 'wDias') W.dias = +v; else if (p === 'wMin') W.min = +v; else if (p === 'wLugar') W.lugar = v; else if (p === 'wObj') W.obj = v;
+  wPint();
+});
+$('#wCancel').addEventListener('click', () => $('#wiz').classList.remove('on'));
+$('#wGo').addEventListener('click', () => {
+  const cambia = !S.cfg || S.cfg.dias !== W.dias || S.cfg.min !== W.min;
+  S.cfg = { dias: W.dias, min: W.min }; S.lugar = W.lugar; S.obj = W.obj;
+  if (cambia) Object.values(S.plans).forEach(p => { p.hecho = {}; });
+  abiertos = new Set([0]);
+  guardar(); $('#wiz').classList.remove('on'); pintar(); tab('plan');
+  toast('Plan listo: ' + W.dias + (W.dias === 1 ? ' día' : ' días') + ' · ' + horas(W.min));
+});
+
+let tt;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); }
+const setSt = t => { $('#st').textContent = t; };
+
+// ---------- cuenta y guardado ----------
+const SB = window.supabase ? window.supabase.createClient('https://wzftwyqpwjmfumaypank.supabase.co', 'sb_publishable_7kuC7WE3RB4gl6xQU2rvQw_S6IvVXsh') : null;
+let user = null, tmr = null;
+function guardar() {
+  try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+  if (!SB || !user) return;
+  clearTimeout(tmr);
+  tmr = setTimeout(async () => {
+    const { error } = await SB.from('entreno_usuarios').upsert({ user_id: user.id, email: user.email, datos: S, actualizado: new Date().toISOString() });
+    setSt(error ? 'No se pudo guardar en tu cuenta (queda guardado en este móvil)' : 'Guardado en tu cuenta');
+  }, 700);
+}
+async function despuesDeEntrar(u) {
+  user = u;
+  SB.rpc('app_registrar', { p_app: 'mi-entreno' }).then(() => {}, () => {});
+  $('#auth').classList.remove('on'); Muneco.stopAll();
+  setSt('Cargando tu plan…');
+  const { data, error } = await SB.from('entreno_usuarios').select('datos').eq('user_id', u.id).maybeSingle();
+  if (!error && data && data.datos && data.datos.cfg) { S = { ...S, ...data.datos }; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+  else if (!error && S.cfg) guardar();
+  setSt(error ? 'Guardado en este móvil' : 'Guardado en tu cuenta');
+  pintar();
+  if (!S.cfg) asistente(true);
+}
+function mostrarLogin() {
+  $('#auth').classList.add('on');
+  const demo = $('#demo'); demo.innerHTML = '<div></div>';
+  Muneco.play(demo.firstChild, ANIM.squatBar(), { label: 'Sentadilla', aspect: 1.6 });
+}
+let modo = 'in';
+function setModo(m) { modo = m; $('#mIn').classList.toggle('on', m === 'in'); $('#mUp').classList.toggle('on', m === 'up'); $('#aGo').textContent = m === 'in' ? 'Entrar' : 'Crear mi cuenta'; $('#aP').autocomplete = m === 'in' ? 'current-password' : 'new-password'; msg(''); }
+function msg(t, ok) { const el = $('#aMsg'); el.textContent = t; el.className = 'amsg ' + (t ? (ok ? 'ok' : 'err') : ''); }
+$('#mIn').addEventListener('click', () => setModo('in'));
+$('#mUp').addEventListener('click', () => setModo('up'));
+$('#af').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#aE').value.trim(), password = $('#aP').value;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg('Escribe un correo válido.');
+  if (password.length < 6) return msg('La contraseña debe tener al menos 6 caracteres.');
+  if (!SB) return msg('No hay conexión. Inténtalo de nuevo con internet.');
+  $('#aGo').disabled = true; msg(modo === 'in' ? 'Entrando…' : 'Creando tu cuenta…', true);
+  try {
+    if (modo === 'in') {
+      const { data, error } = await SB.auth.signInWithPassword({ email, password });
+      if (error) msg(/confirm/i.test(error.message) ? 'Primero confirma tu correo con el enlace que te enviamos.' : 'Correo o contraseña incorrectos.');
+      else despuesDeEntrar(data.user);
+    } else {
+      const { data, error } = await SB.auth.signUp({ email, password });
+      if (error) msg(/registered|exists/i.test(error.message) ? 'Ese correo ya tiene cuenta: pulsa «Entrar».' : 'No se pudo crear la cuenta: ' + error.message);
+      else if (data.session) despuesDeEntrar(data.user);
+      else { msg('Te hemos enviado un correo. Ábrelo, confirma y luego pulsa «Entrar».', true); setModo('in'); }
+    }
+  } catch (err) { msg('No hay conexión. Inténtalo de nuevo.'); }
+  $('#aGo').disabled = false;
+});
+async function salir() {
+  if (!confirm('¿Cerrar sesión en este móvil?')) return;
+  if (SB) await SB.auth.signOut();
+  user = null; S = { cfg: null, lugar: 'gym', obj: 'vol', plans: {} };
+  try { localStorage.removeItem(LS); } catch (e) {}
+  pintar(); mostrarLogin();
+}
+async function iniciar() {
+  loadLocal(); pintar(); tab('plan');
+  if (!SB) { setSt('Sin conexión: guardado en este móvil'); if (!S.cfg) asistente(true); return; }
+  const { data } = await SB.auth.getSession();
+  if (data.session) despuesDeEntrar(data.session.user); else mostrarLogin();
+}
+
+// instalar como app
+let instEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('#bInst').hidden = false; });
+$('#bInst').addEventListener('click', async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice; instEv = null; $('#bInst').hidden = true; });
+window.addEventListener('appinstalled', () => { $('#bInst').hidden = true; });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if (/[?&]instalar=1/.test(location.search) && /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) setTimeout(() => toast('Para instalarla: Compartir ⬆️ → «Añadir a pantalla de inicio»'), 1500);
+
+iniciar();
+}
+</script>
+</body>
+</html>
