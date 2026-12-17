@@ -149,22 +149,101 @@
     return o;
   }
 
-  function drawBody(P, p) {
-    const W = 6.5, front = P.v === 'f';
-    let o = '';
-    const foot = (leg, d, col, w) => ln(leg.c, add(leg.c, dir(d), 8), w - 1, col);
-    const limb = (s, col, w) => ln(s.a, s.b, w, col) + ln(s.b, s.c, w, col);
-    if (!front) { // miembros del fondo
-      o += limb(P.legs[1], C.far, W) + foot(P.legs[1], P.fd[1], C.far, W);
-      o += limb(P.arms[1], C.far, W - 1);
+  // ---------- cuerpo con volumen ----------
+  const K = {
+    skin: '#e8b08a', skin2: '#b9825f', shirt: 'var(--acc,#ff7a1a)', shirt2: 'color-mix(in srgb,var(--acc,#ff7a1a) 62%,#000)',
+    short: '#2b3346', short2: '#1c2231', shoe: '#f4f6fa', shoe2: '#a9b1c2', sole: '#3a4152', hair: '#2b1d14', musc: '#ff2d3d'
+  };
+  const f1 = v => v.toFixed(1);
+  // forma de "cápsula" entre dos puntos con grosores distintos (muslo, brazo...)
+  function cap(A, B, rA, rB, fill, extra = '') {
+    const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy) || 0.001;
+    const n = [-dy / d, dx / d];
+    const a1 = add(A, n, rA), b1 = add(B, n, rB), b2 = add(B, n, -rB), a2 = add(A, n, -rA);
+    return `<path d="M${f1(a1[0])} ${f1(a1[1])}L${f1(b1[0])} ${f1(b1[1])}A${rB} ${rB} 0 0 0 ${f1(b2[0])} ${f1(b2[1])}L${f1(a2[0])} ${f1(a2[1])}A${rA} ${rA} 0 0 0 ${f1(a1[0])} ${f1(a1[1])}Z" fill="${fill}" ${extra}/>`;
+  }
+  const ell = (c, rx, ry, ang, fill, extra = '') => `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${rx}" ry="${ry}" transform="rotate(${f1(ang)} ${f1(c[0])} ${f1(c[1])})" fill="${fill}" ${extra}/>`;
+
+  function leg(L, far, fd, hl) {
+    const sk = far ? K.skin2 : K.skin, sh = far ? K.short2 : K.short;
+    const mid = lerpP(L.a, L.b, 0.5);
+    const fdv = dir(fd), toe = add(L.c, fdv, 10), heel = add(L.c, fdv, -2.5);
+    let nrm = [-fdv[1], fdv[0]]; if (nrm[1] < 0) nrm = [-nrm[0], -nrm[1]];
+    let o = cap(L.b, L.c, 5, 3.4, sk) + cap(L.a, L.b, 7.6, 5.2, sk);
+    o += cap(L.a, mid, 8.6, 7, sh);
+    if (hl && hl.thigh) o += cap(L.a, L.b, 7.8, 5.4, K.musc, 'class="mus"');
+    if (hl && hl.shin) o += cap(L.b, L.c, 5, 3.4, K.musc, 'class="mus"');
+    o += cap(heel, toe, 3.7, 3.1, far ? K.shoe2 : K.shoe);
+    o += cap(add(heel, nrm, 2.6), add(toe, nrm, 2.2), 1.2, 1, K.sole);
+    return o;
+  }
+  function arm(A, far, hl) {
+    const sk = far ? K.skin2 : K.skin;
+    let o = cap(A.b, A.c, 3.8, 2.9, sk) + cap(A.a, A.b, 5.2, 3.9, sk);
+    if (hl && hl.upper) o += cap(A.a, A.b, 5.2, 3.9, K.musc, 'class="mus"');
+    o += cap(A.a, lerpP(A.a, A.b, 0.42), 5.8, 4.8, far ? K.shirt2 : K.shirt);
+    o += circ(A.c, 3.4, sk);
+    return o;
+  }
+  function head(P, fwdAng, front, up) {
+    const c = P.Hd;
+    let o = cap(P.S, lerpP(P.S, c, 0.55), 3.6, 3.4, K.skin);
+    o += circ(c, 9.5, K.skin);
+    if (front) {
+      o += `<path d="M${f1(c[0] - 9.6)} ${f1(c[1] - 1)}A9.6 9.6 0 0 1 ${f1(c[0] + 9.6)} ${f1(c[1] - 1)}Q${f1(c[0])} ${f1(c[1] - 6)} ${f1(c[0] - 9.6)} ${f1(c[1] - 1)}Z" fill="${K.hair}"/>`;
+      o += circ([c[0] - 3.2, c[1] + 1], 1.1, '#2a2a2a') + circ([c[0] + 3.2, c[1] + 1], 1.1, '#2a2a2a');
+    } else {
+      // pelo: casquete por arriba y por detrás de la cabeza
+      const a0 = rad(up - 115), a1 = rad(up + 55), r = 10;
+      const p0 = add(c, [Math.cos(a0), Math.sin(a0)], r), p1 = add(c, [Math.cos(a1), Math.sin(a1)], r);
+      const inner = add(c, dir(up), 2.5);
+      o += `<path d="M${f1(p0[0])} ${f1(p0[1])}A${r} ${r} 0 0 1 ${f1(p1[0])} ${f1(p1[1])}Q${f1(inner[0])} ${f1(inner[1])} ${f1(p0[0])} ${f1(p0[1])}Z" fill="${K.hair}"/>`;
+      o += circ(add(add(c, dir(fwdAng), 4.6), dir(up), 1.2), 1.15, '#2a2a2a');
+      o += circ(add(add(c, dir(fwdAng), -1.5), dir(up), -0.5), 2.1, K.skin2, 'opacity=".8"');
     }
-    o += ln(P.H, P.S, W + 2.5, C.body);
-    if (front) o += ln(P.Sh[0], P.Sh[1], W + 1, C.body) + ln(P.Hp[0], P.Hp[1], W + 1, C.body);
-    o += limb(P.legs[0], C.body, W) + foot(P.legs[0], P.fd[0], C.body, W);
-    if (front) o += limb(P.legs[1], C.body, W) + foot(P.legs[1], P.fd[1], C.body, W);
-    o += circ(P.Hd, 9, C.body);
-    o += limb(P.arms[0], C.body, W - 1);
-    if (front) o += limb(P.arms[1], C.body, W - 1);
+    return o;
+  }
+  // zonas a marcar en rojo según el músculo que trabaja
+  const MUSC = {
+    cuad: ['thigh'], cuadU: ['thigh', 'glute'], cuadA: ['thigh'], hinge: ['thigh', 'glute'], glute: ['glute'], femA: ['thigh'], gem: ['shin'],
+    pecho: ['chest', 'upper'], pechoI: ['chest', 'shoulder'], pechoA: ['chest'], espV: ['back', 'upper'], espR: ['back'],
+    hombro: ['shoulder', 'upper'], lateral: ['shoulder'], post: ['shoulder', 'back'], bic: ['upper'], tri: ['upper'], core: ['abs'], cardio: []
+  };
+
+  function drawBody(P, p, opts = {}) {
+    const front = P.v === 'f';
+    const hl = {}; (opts.musc || []).forEach(k => { hl[k] = true; });
+    const fwdAng = p.t + 90;
+    const fwd = dir(fwdAng), up = dir(p.t);
+    let o = '';
+    if (!front) {
+      o += leg(P.legs[1], true, P.fd[1], null);
+      o += arm(P.arms[1], true, null);
+      // torso de lado: pecho delante, espalda detrás
+      const chestC = add(lerpP(P.H, P.S, 0.7), fwd, 2.5);
+      o += cap(P.H, P.S, 8.4, 8.8, K.shirt);
+      o += ell(chestC, 9, 7.2, p.t + 90, K.shirt);
+      if (hl.chest) o += ell(add(chestC, fwd, 2), 6.5, 5.5, p.t + 90, K.musc, 'class="mus"');
+      if (hl.back) o += ell(add(lerpP(P.H, P.S, 0.62), fwd, -4), 9, 4, p.t, K.musc, 'class="mus"');
+      if (hl.abs) o += ell(add(lerpP(P.H, P.S, 0.33), fwd, 4), 7, 3.6, p.t, K.musc, 'class="mus"');
+      o += cap(add(P.H, up, -2), add(P.H, up, 6), 9, 8.6, K.short);
+      if (hl.glute) o += circ(add(P.H, fwd, -3.5), 6.5, K.musc, 'class="mus"');
+      o += head(P, fwdAng + ((p.hd != null ? p.hd : p.t) - p.t), false, p.hd != null ? p.hd : p.t);
+      o += leg(P.legs[0], false, P.fd[0], hl);
+      if (hl.shoulder) o += circ(P.S, 6.5, K.musc, 'class="mus"');
+      o += arm(P.arms[0], false, hl);
+      if (hl.shoulder) o += circ(P.S, 5.6, K.musc, 'class="mus" opacity=".55"');
+    } else {
+      const [s0, s1] = P.Sh, [h0, h1] = P.Hp;
+      o += leg(P.legs[0], false, P.fd[0], hl) + leg(P.legs[1], false, P.fd[1], hl);
+      o += `<path d="M${f1(s0[0])} ${f1(s0[1] - 3)}L${f1(s1[0])} ${f1(s1[1] - 3)}Q${f1(s1[0] + 2)} ${f1(s1[1] + 8)} ${f1(h1[0] + 2)} ${f1(h1[1])}L${f1(h0[0] - 2)} ${f1(h0[1])}Q${f1(s0[0] - 2)} ${f1(s0[1] + 8)} ${f1(s0[0])} ${f1(s0[1] - 3)}Z" fill="${K.shirt}" stroke="${K.shirt}" stroke-width="6" stroke-linejoin="round"/>`;
+      if (hl.chest) o += ell(add(lerpP(P.H, P.S, 0.72), [-6, 0]), 6, 4.5, 0, K.musc, 'class="mus"') + ell(add(lerpP(P.H, P.S, 0.72), [6, 0]), 6, 4.5, 0, K.musc, 'class="mus"');
+      if (hl.abs || hl.back) o += ell(lerpP(P.H, P.S, 0.35), 6, 8, 0, K.musc, 'class="mus"');
+      o += `<path d="M${f1(h0[0] - 4)} ${f1(h0[1] - 5)}L${f1(h1[0] + 4)} ${f1(h1[1] - 5)}L${f1(h1[0] + 5)} ${f1(h1[1] + 9)}L${f1(h0[0] - 5)} ${f1(h0[1] + 9)}Z" fill="${K.short}" stroke="${K.short}" stroke-width="3" stroke-linejoin="round"/>`;
+      o += head(P, fwdAng, true, p.t);
+      if (hl.shoulder) o += circ(s0, 6.5, K.musc, 'class="mus"') + circ(s1, 6.5, K.musc, 'class="mus"');
+      o += arm(P.arms[0], false, hl) + arm(P.arms[1], false, hl);
+    }
     return o;
   }
 
@@ -192,7 +271,9 @@
     for (let i = 0; i <= 20; i++) {
       const P = solve(frame(an, i / 20));
       pt(...P.Hd, 10); pt(...P.H); pt(...P.S);
-      [...P.legs, ...P.arms].forEach(l => { pt(...l.b, 4); pt(...l.c, 9); });
+      const big = (an.props || []).some(it => it.k === 'bb') ? 15 : (an.props || []).some(it => ['kb', 'bag', 'db', 'bottle'].includes(it.k)) ? 12 : 9;
+      P.legs.forEach(l => { pt(...l.b, 7); pt(...l.c, 10); });
+      P.arms.forEach(l => { pt(...l.b, 6); pt(...l.c, big); });
     }
     for (const it of an.props || []) {
       if (it.k === 'rect') { pt(it.r[0], it.r[1]); pt(it.r[0] + it.r[2], it.r[1] + it.r[3]); }
@@ -211,11 +292,38 @@
     const p = frame(an, t);
     const P = solve(p);
     const vb = opts.aspect ? fit(an, opts.aspect) : [0, -14, 200, 172];
-    const floor = an.nofloor ? '' : ln([vb[0] - 5, FLOOR + 3], [vb[0] + vb[2] + 5, FLOOR + 3], 2, '#2c3242');
+    const X0 = vb[0] - 5, X1 = vb[0] + vb[2] + 5;
+    const floor = an.nofloor ? '' : `<rect x="${f1(X0)}" y="${FLOOR + 3}" width="${f1(X1 - X0)}" height="${f1(vb[1] + vb[3] - FLOOR)}" fill="#171b24"/>` + ln([X0, FLOOR + 3], [X1, FLOOR + 3], 1.5, '#2f3647');
+    const shadow = an.nofloor ? '' : ell([P.H[0] + 6, FLOOR + 4], Math.max(18, Math.min(40, Math.abs(P.legs[0].c[0] - P.arms[0].c[0]) / 2 + 16)), 3.2, 0, '#000', 'opacity=".35"');
     const props = an.props || [];
-    return `<svg viewBox="${vb.map(v => v.toFixed(1)).join(' ')}" xmlns="http://www.w3.org/2000/svg" class="${opts.cls || ''}" role="img" aria-label="${opts.label || ''}">${floor}${drawProps(props, P, 'back')}${drawBody(P, p)}${drawProps(props, P, 'front')}</svg>`;
+    let ghost = '';
+    if (opts.ghost && an.k.length >= 2) {
+      // en gris, el otro extremo del movimiento (el que está más lejos de la postura actual)
+      const cands = [an.k[0], an.k[an.k.length === 2 ? 1 : Math.floor(an.k.length / 2)]];
+      const sc = cands.map(k => { const g = solve(k); return Math.hypot(g.arms[0].c[0] - P.arms[0].c[0], g.arms[0].c[1] - P.arms[0].c[1]) + Math.hypot(g.legs[0].c[0] - P.legs[0].c[0], g.legs[0].c[1] - P.legs[0].c[1]) + Math.hypot(g.Hd[0] - P.Hd[0], g.Hd[1] - P.Hd[1]); });
+      const k = sc[0] > sc[1] ? cands[0] : cands[1];
+      if (Math.max(...sc) > 12) ghost = `<g opacity=".22" style="filter:grayscale(1) brightness(1.4)">${drawBody(solve(k), k, {})}</g>`;
+    }
+    return `<svg viewBox="${vb.map(v => f1(v)).join(' ')}" xmlns="http://www.w3.org/2000/svg" class="${opts.cls || ''}" role="img" aria-label="${opts.label || ''}">${floor}${shadow}${drawProps(props, P, 'back')}${ghost}${opts.trace ? trace(an) : ''}${drawBody(P, p, opts)}${drawProps(props, P, 'front')}</svg>`;
   }
 
+  // recorrido: la parte del cuerpo que más se mueve, como línea de puntos
+  function trace(an) {
+    if (an._tr !== undefined) return an._tr;
+    const N = 32, pick = P => [P.arms[0].c, P.legs[0].c, P.Hd, P.H, P.legs[0].b];
+    const pts = [];
+    for (let i = 0; i <= N; i++) pts.push(pick(solve(frame(an, i / N))));
+    let best = -1, len = 0;
+    for (let j = 0; j < 5; j++) {
+      let L2 = 0; for (let i = 1; i <= N; i++) L2 += Math.hypot(pts[i][j][0] - pts[i - 1][j][0], pts[i][j][1] - pts[i - 1][j][1]);
+      if (L2 > len) { len = L2; best = j; }
+    }
+    if (len < 20) return (an._tr = '');
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + f1(p[best][0]) + ' ' + f1(p[best][1])).join('');
+    return (an._tr = `<path d="${d}" fill="none" stroke="var(--acc,#ff7a1a)" stroke-width="1.6" stroke-dasharray="1.5 3.5" stroke-linecap="round" opacity=".75"/>`);
+  }
+
+  window.MUSC = MUSC;
   // ---------- reproductor ----------
   const players = new Set();
   let raf = 0;
