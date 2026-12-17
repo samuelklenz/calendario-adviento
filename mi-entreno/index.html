@@ -506,7 +506,7 @@ function verEjercicio(id, ctx) {
       const vd = st.querySelector('video'); if (vd) vd.playbackRate = vel;
     });
   }
-  const inicial = e.v ? 'video' : e.f ? 'real' : 'anim';
+  const inicial = e.yt ? 'video' : e.f ? 'real' : 'anim';
   sh.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('on', b.dataset.modo === inicial); b.addEventListener('click', () => { sh.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('on', x === b)); mostrar(b.dataset.modo); }); });
   mostrar(inicial);
 }
