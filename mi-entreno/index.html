@@ -102,7 +102,7 @@ h2{font-size:17px;margin:18px 2px 8px}
 @keyframes altInv{0%,30%{opacity:1}50%,80%{opacity:0}100%{opacity:1}}
 .real .fase.b{animation:alt var(--d,2.6s) ease-in-out infinite;color:var(--acc)}
 .real.vid{aspect-ratio:16/9}
-.real video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.real iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .real .carga{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:13px;text-align:center;padding:20px}
 .cred a{color:var(--mu)}
 .musc{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px;margin-top:10px}
@@ -441,7 +441,7 @@ function pintarInfo() {
   <h2>Fotos de los ejercicios</h2>
   <div class="info src"><a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB<small>Base de datos abierta de ejercicios con fotos de inicio y final de cada movimiento, en dominio público (licencia Unlicense).</small></a></div>
   <h2>Vídeos</h2>
-  <div class="info src"><a href="https://wger.de" target="_blank" rel="noopener">wger · vídeos de ejercicios<small>Vídeos grabados por Goulart para wger, con licencia CC BY-SA 4.0 (libre, citando al autor). Se ven desde la web de wger.</small></a></div>
+  <div class="info"><p>Los vídeos son tutoriales cortos de técnica en español publicados en YouTube por sus autores (sobre todo el canal <a href="https://www.youtube.com/channel/UCBhk0wiI7HzF3kg-WLYXgoQ" target="_blank" rel="noopener">Vitar Club</a>). Se ven dentro de la app con el reproductor de YouTube y necesitan internet.</p></div>
   <h2>Antes de empezar</h2>
   <div class="info"><p>Si tienes alguna lesión, problema de salud o hace mucho que no entrenas, consulta antes con un profesional. Si un ejercicio te duele (dolor, no cansancio), páralo y cámbialo por otro con 🔁.</p></div>
   <div class="btns"><button class="btn" id="bOut">Cerrar sesión</button></div>
@@ -466,7 +466,7 @@ function verEjercicio(id, ctx) {
   } else if (e.c !== 'cardio') { ds = dosis(S.lugar, S.obj, e.c, e.iso); sets = 3; }
   if (ds) extra = `<div class="dose"><div><b>${sets}</b><small>series</small></div><div><b>${ds.r}</b><small>${e.iso ? 'aguantando' : 'repeticiones'}</small></div><div><b>${ds.d}</b><small>descanso</small></div></div>`;
   abrir(`<h3>${esc(e.n)}</h3><div class="sub">${esc(e.m)}</div>
-    <div class="modo">${e.v ? '<button data-modo="video">🎥 Vídeo</button>' : ''}${e.f ? '<button data-modo="real">📷 Fotos</button>' : ''}<button data-modo="anim">🧍 Animación</button></div>
+    <div class="modo">${e.yt ? '<button data-modo="video">🎥 Vídeo</button>' : ''}${e.f ? '<button data-modo="real">📷 Fotos</button>' : ''}<button data-modo="anim">🧍 Animación</button></div>
     <div class="stage" id="stage"></div>
     <div class="leg" id="leyenda"><span><i style="background:#ff2d3d"></i>Músculo que trabajas</span><span><i style="background:#6b7385"></i>Hasta dónde llega el movimiento</span><span><i class="dot"></i>Recorrido</span></div>
     <div class="musc"><div class="mapa">${MapaMusculos.dibujo(e.mp, e.ms)}</div>
@@ -484,12 +484,9 @@ function verEjercicio(id, ctx) {
     st.innerHTML = '';
     const ley = $('#leyenda');
     if (modo === 'video') {
-      st.innerHTML = `<div class="real vid"><video src="https://wger.de/media/exercise-video/${e.v}" autoplay muted loop playsinline preload="auto"></video><div class="carga">Cargando vídeo…</div></div><div class="cred">Vídeo: Goulart · <a href="https://wger.de" target="_blank" rel="noopener">wger.de</a> · CC BY-SA 4.0${e.p === 'c' ? ' · se muestra la versión con pesas o máquina' : ''}</div>`;
-      const vd = st.querySelector('video');
-      vd.playbackRate = vel;
-      vd.addEventListener('playing', () => { const c = st.querySelector('.carga'); if (c) c.remove(); });
-      vd.addEventListener('error', () => { const c = st.querySelector('.carga'); if (c) c.textContent = 'No se pudo cargar el vídeo. Prueba con 📷 Fotos o 🧍 Animación.'; });
+      st.innerHTML = `<div class="real vid"><iframe src="https://www.youtube-nocookie.com/embed/${e.yt}?rel=0&playsinline=1&modestbranding=1&hl=es" title="${esc(e.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><div class="cred">Vídeo de YouTube · <a href="https://www.youtube.com/watch?v=${e.yt}" target="_blank" rel="noopener">Abrir en YouTube</a></div>`;
       ley.hidden = true;
+      return;
     } else if (modo === 'real') {
       st.innerHTML = `<div class="real" style="--d:${(2.6 / vel).toFixed(2)}s"><img src="/fotos/${e.f}-0.webp" alt="${esc(e.n)}: posición inicial"><img class="b" src="/fotos/${e.f}-1.webp" alt="${esc(e.n)}: posición final"><span class="fase a">Inicio</span><span class="fase b">Final</span></div><div class="cred">Fotos: Free Exercise DB · dominio público</div>`;
       ley.hidden = true;
