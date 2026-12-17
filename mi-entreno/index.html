@@ -212,20 +212,33 @@ const MIN_OPC = [[30, '30 min'], [45, '45 min'], [60, '1 hora'], [75, '1 h 15'],
 const SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const REPARTO = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 
-// tipos de día (orden = prioridad: si hay poco tiempo se quitan los del final)
+// tipos de día por grupos musculares (primero los músculos grandes, luego los pequeños)
 const DIA = {
-  FA: { n: 'Cuerpo completo A', s: ['cuad', 'pecho', 'espR', 'hinge', 'hombro', 'espV', 'lateral', 'bic', 'tri', 'core'] },
-  FB: { n: 'Cuerpo completo B', s: ['hinge', 'espV', 'pechoI', 'cuadU', 'espR', 'pechoA', 'post', 'tri', 'bic', 'core'] },
-  FC: { n: 'Cuerpo completo C', s: ['cuadU', 'espR', 'pecho', 'glute', 'hombro', 'espV', 'femA', 'bic', 'tri', 'core'] },
-  T:  { n: 'Torso', s: ['pecho', 'espV', 'hombro', 'espR', 'pechoI', 'lateral', 'bic', 'tri', 'post', 'core'] },
-  T2: { n: 'Torso (variante)', s: ['espR', 'pechoI', 'espV', 'hombro', 'pecho', 'post', 'tri', 'bic', 'lateral', 'core'] },
-  P:  { n: 'Pierna', s: ['cuad', 'hinge', 'cuadU', 'glute', 'femA', 'cuadA', 'gem', 'core'] },
-  P2: { n: 'Pierna (variante)', s: ['hinge', 'cuadU', 'cuad', 'glute', 'femA', 'gem', 'cuadA', 'core'] },
-  E:  { n: 'Empuje: pecho, hombro y tríceps', s: ['pecho', 'hombro', 'pechoI', 'lateral', 'tri', 'pechoA', 'tri', 'core'] },
-  Ti: { n: 'Tirón: espalda y bíceps', s: ['espV', 'espR', 'post', 'bic', 'espV', 'espR', 'bic', 'core'] }
+  PB:  { n: 'Pierna, espalda y bíceps', s: ['cuad', 'hinge', 'espV', 'espR', 'cuadU', 'bic', 'glute', 'bic', 'gem'] },
+  PHT: { n: 'Pecho, hombro y tríceps', s: ['pecho', 'hombro', 'pechoI', 'lateral', 'tri', 'pechoA', 'tri', 'core', 'core'] },
+  E:   { n: 'Pecho, hombro y tríceps', s: ['pecho', 'hombro', 'pechoI', 'lateral', 'tri', 'pechoA', 'tri', 'post'] },
+  Ti:  { n: 'Espalda y bíceps', s: ['espV', 'espR', 'espR', 'post', 'bic', 'espV', 'bic', 'core'] },
+  Pi:  { n: 'Pierna completa', s: ['cuad', 'hinge', 'cuadU', 'glute', 'cuadA', 'femA', 'gem', 'core'] },
+  Ppt: { n: 'Pecho y tríceps', s: ['pecho', 'pechoI', 'pechoA', 'pecho', 'tri', 'tri', 'tri', 'core'] },
+  Eb:  { n: 'Espalda y bíceps', s: ['espV', 'espR', 'espR', 'espV', 'bic', 'post', 'bic', 'core'] },
+  PiQ: { n: 'Pierna: cuádriceps', s: ['cuad', 'cuadU', 'cuadA', 'hinge', 'cuad', 'gem', 'core'] },
+  PiG: { n: 'Pierna: glúteo y femoral', s: ['hinge', 'glute', 'femA', 'cuadU', 'glute', 'gem', 'core'] },
+  HPi: { n: 'Hombro, glúteo y femoral', s: ['hinge', 'hombro', 'glute', 'lateral', 'femA', 'post', 'gem', 'core'] },
+  HB:  { n: 'Hombro y brazos', s: ['hombro', 'lateral', 'post', 'bic', 'tri', 'lateral', 'bic', 'tri'] }
 };
-const SPLIT = { 1: ['FA'], 2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['T', 'P', 'T2', 'P2'], 5: ['T', 'P', 'E', 'Ti', 'P2'], 6: ['E', 'Ti', 'P', 'E', 'Ti', 'P2'] };
-const SPLIT_TXT = { 1: 'cuerpo completo', 2: 'cuerpo completo A/B', 3: 'cuerpo completo A/B/C', 4: 'torso / pierna', 5: 'torso / pierna / empuje / tirón / pierna', 6: 'empuje / tirón / pierna (dos veces)' };
+// reparto según los días (con 1 día se va alternando cada semana)
+const ROTA1 = ['E', 'Ti', 'Pi'];
+const SPLIT = { 2: ['PB', 'PHT'], 3: ['E', 'Ti', 'Pi'], 4: ['Ppt', 'PiQ', 'Eb', 'HPi'], 5: ['Ppt', 'Eb', 'PiQ', 'HB', 'PiG'], 6: ['E', 'Ti', 'PiQ', 'E', 'Ti', 'PiG'] };
+const reparto = (dias, semana) => dias === 1 ? [ROTA1[(semana - 1) % 3]] : SPLIT[dias];
+const SPLIT_TXT = {
+  1: 'un grupo distinto cada semana: pecho-hombro-tríceps, luego espalda-bíceps y luego pierna',
+  2: 'día 1: pierna, espalda y bíceps · día 2: pecho, hombro y tríceps',
+  3: 'pecho-hombro-tríceps / espalda-bíceps / pierna',
+  4: 'pecho-tríceps / pierna (cuádriceps) / espalda-bíceps / hombro con glúteo y femoral',
+  5: 'pecho-tríceps / espalda-bíceps / pierna (cuádriceps) / hombro-brazos / pierna (glúteo y femoral)',
+  6: 'pecho-hombro-tríceps / espalda-bíceps / pierna, dos veces por semana'
+};
+const VERSION_PLAN = 2;
 
 // series, repeticiones y descansos según dónde y para qué
 function dosis(lugar, obj, cat, iso) {
@@ -267,13 +280,13 @@ function elegir(cat, lugar, h, usados, salto) {
     .sort((a, b) => a.k - b.k)[0].e.id;
 }
 function construir(lugar, obj, cfg, prev) {
-  const pl = { semana: prev ? prev.semana : 1, log: prev ? prev.log : [], dias: [], hecho: {} };
+  const pl = { v: VERSION_PLAN, semana: prev ? prev.semana : 1, log: prev ? prev.log : [], dias: [], hecho: {} };
   const h = historial(pl), usados = new Set();
   const per = SET_MIN[lugar + '-' + obj], car = cardioMin(obj, cfg.min);
   const series = Math.floor((cfg.min - CALENT - car) / per);
   const extra = obj === 'vol' && cfg.min >= 75;
   const nEj = Math.max(3, Math.min(9, Math.round(series / (extra ? 3.4 : 3))));
-  SPLIT[cfg.dias].forEach((tp, di) => {
+  reparto(cfg.dias, pl.semana).forEach((tp, di) => {
     const slots = DIA[tp].s.slice(0, nEj);
     let quedan = series - slots.length * 3;
     const items = slots.map(cat => {
@@ -292,7 +305,7 @@ function construir(lugar, obj, cfg, prev) {
 function planActual() {
   if (!S.cfg) return null;
   let pl = S.plans[key()];
-  if (!pl || pl.dias.length !== S.cfg.dias || pl.min !== S.cfg.min) {
+  if (!pl || pl.v !== VERSION_PLAN || pl.dias.length !== S.cfg.dias || pl.min !== S.cfg.min) {
     pl = construir(S.lugar, S.obj, S.cfg, pl);
     pl.min = S.cfg.min;
     S.plans[key()] = pl; guardar();
@@ -380,7 +393,7 @@ function pintarInfo() {
   $('#tab-info').innerHTML = `
   <h2>Cómo se hace tu plan</h2>
   <div class="info"><ul>
-    <li><b>Reparto de la semana:</b> con ${c.dias} ${c.dias === 1 ? 'día' : 'días'} se usa <b>${SPLIT_TXT[c.dias]}</b>, para que cada músculo se trabaje unas 2 veces por semana siempre que se pueda. Las revisiones científicas encuentran que entrenar cada músculo 2 veces por semana da mejores resultados que 1.</li>
+    <li><b>Reparto por grupos musculares:</b> con ${c.dias} ${c.dias === 1 ? 'día' : 'días'}: <b>${SPLIT_TXT[c.dias]}</b>.</li><li><b>Por qué esas combinaciones:</b> se juntan los músculos que trabajan en el mismo movimiento. Los de empujar (pecho, hombro y tríceps) van juntos, los de tirar (espalda y bíceps) van juntos y la pierna va en su propio día. Así cada grupo descansa unas 48 horas antes de volver a usarse. En cada día se empieza por el músculo grande (pecho, espalda o pierna) y se acaba con los pequeños (brazos, gemelos, abdomen).</li>
     <li><b>Cantidad de ejercicios:</b> sale del tiempo que tienes. Se restan ${CALENT} min de calentamiento (y el cardio en definición) y se calcula cuántas series caben según el descanso. Más series por semana = más crecimiento muscular (lo ideal son unas 10 series por músculo a la semana).</li>
     <li><b>Volumen:</b> pesos medios-altos, 6–12 repeticiones y 1–2 min de descanso, que es la zona que recomienda el Colegio Americano de Medicina del Deporte (ACSM) para ganar músculo.</li>
     <li><b>Definición:</b> sigues entrenando con fuerza para no perder músculo, con más repeticiones (hasta 15–20), descansos más cortos y cardio al final. La grasa se pierde sobre todo comiendo un poco menos de lo que gastas.</li>
@@ -391,6 +404,8 @@ function pintarInfo() {
   <div class="info src">
     <a href="https://acsm.org/resistance-training-guidelines-update/" target="_blank" rel="noopener">ACSM 2026 · Nuevas recomendaciones de entrenamiento de fuerza<small>Unas 10 series por grupo muscular a la semana para ganar músculo; lo más importante es la constancia.</small></a>
     <a href="https://pubmed.ncbi.nlm.nih.gov/19204579/" target="_blank" rel="noopener">ACSM · Modelos de progresión en entrenamiento de fuerza<small>6–12 repeticiones y 1–2 min de descanso para hipertrofia; 10–15 repeticiones con descansos cortos para resistencia.</small></a>
+    <a href="https://www.edu.gov.mb.ca/k12/cur/physhlth/frame_found_gr11/rm/12_fm.pdf" target="_blank" rel="noopener">Gobierno de Manitoba (Educación Física) · Rutinas divididas<small>Ejemplos de reparto en 2, 3 y 4 días: pierna con espalda y bíceps, pecho con tríceps y hombro, etc.</small></a>
+    <a href="https://www.healthline.com/health/fitness/split-workout-schedule" target="_blank" rel="noopener">Healthline · Rutinas divididas<small>Empuje (pecho, hombro, tríceps), tirón (espalda, bíceps) y pierna; 48 h de descanso por músculo.</small></a>
     <a href="https://pubmed.ncbi.nlm.nih.gov/27102172/" target="_blank" rel="noopener">Schoenfeld y col. · Frecuencia de entrenamiento e hipertrofia<small>Entrenar cada músculo 2 veces por semana da mejores resultados que 1.</small></a>
     <a href="https://researchgate.net/profile/Brad-Schoenfeld/publication/305455324_Dose-response_relationship_between_weekly_resistance_training_volume_and_increases_in_muscle_mass_A_systematic_review_and_meta-analysis" target="_blank" rel="noopener">Schoenfeld y col. · Volumen semanal y masa muscular<small>Más series semanales por músculo, más crecimiento (10 o más funciona mejor).</small></a>
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK566048/" target="_blank" rel="noopener">OMS · Directrices de actividad física<small>Adultos: fuerza de los grandes grupos musculares 2 o más días a la semana y 150–300 min de actividad aeróbica moderada.</small></a>
