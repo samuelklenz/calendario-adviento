@@ -90,7 +90,7 @@ h2{font-size:17px;margin:18px 2px 8px}
 .stage svg{display:block;width:100%}
 .mus{opacity:.62}
 .thumb img.ph{width:100%;height:100%;object-fit:cover;display:block}
-.modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin-bottom:8px}
+.modo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin-bottom:8px}
 .modo button{padding:9px 4px;border-radius:9px;font-weight:700;font-size:13px;color:var(--mu)}
 .modo button.on{background:var(--card2);color:var(--tx)}
 .real{position:relative;aspect-ratio:3/2;background:#000}
@@ -101,6 +101,14 @@ h2{font-size:17px;margin:18px 2px 8px}
 .real .fase.a{animation:altInv var(--d,2.6s) ease-in-out infinite}
 @keyframes altInv{0%,30%{opacity:1}50%,80%{opacity:0}100%{opacity:1}}
 .real .fase.b{animation:alt var(--d,2.6s) ease-in-out infinite;color:var(--acc)}
+.real.vid{aspect-ratio:16/9}
+.real video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.real .carga{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:13px;text-align:center;padding:20px}
+.cred a{color:var(--mu)}
+.musc{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px;margin-top:10px}
+.musc .mapa{flex:0 0 46%}.musc .mapa svg{width:100%;display:block}
+.musc .mtx{flex:1;font-size:13.5px;line-height:1.5}.musc .mtx>div{margin:4px 0}
+.mk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.mk.p{background:#ff2d3d}.mk.s{background:#ff9a3d}
 .cred{font-size:10.5px;color:var(--mu);text-align:right;padding:4px 10px 6px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu);margin:8px 2px 0}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -217,6 +225,7 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 <script src="/anim.js"></script>
 <script src="/posturas.js"></script>
 <script src="/ejercicios.js"></script>
+<script src="/mapa.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -431,6 +440,8 @@ function pintarInfo() {
   </div>
   <h2>Fotos de los ejercicios</h2>
   <div class="info src"><a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB<small>Base de datos abierta de ejercicios con fotos de inicio y final de cada movimiento, en dominio público (licencia Unlicense).</small></a></div>
+  <h2>Vídeos</h2>
+  <div class="info src"><a href="https://wger.de" target="_blank" rel="noopener">wger · vídeos de ejercicios<small>Vídeos grabados por Goulart para wger, con licencia CC BY-SA 4.0 (libre, citando al autor). Se ven desde la web de wger.</small></a></div>
   <h2>Antes de empezar</h2>
   <div class="info"><p>Si tienes alguna lesión, problema de salud o hace mucho que no entrenas, consulta antes con un profesional. Si un ejercicio te duele (dolor, no cansancio), páralo y cámbialo por otro con 🔁.</p></div>
   <div class="btns"><button class="btn" id="bOut">Cerrar sesión</button></div>
@@ -455,9 +466,13 @@ function verEjercicio(id, ctx) {
   } else if (e.c !== 'cardio') { ds = dosis(S.lugar, S.obj, e.c, e.iso); sets = 3; }
   if (ds) extra = `<div class="dose"><div><b>${sets}</b><small>series</small></div><div><b>${ds.r}</b><small>${e.iso ? 'aguantando' : 'repeticiones'}</small></div><div><b>${ds.d}</b><small>descanso</small></div></div>`;
   abrir(`<h3>${esc(e.n)}</h3><div class="sub">${esc(e.m)}</div>
-    ${e.f ? '<div class="modo"><button data-modo="real" class="on">🎥 Persona real</button><button data-modo="anim">🧍 Animación con músculos</button></div>' : ''}
+    <div class="modo">${e.v ? '<button data-modo="video">🎥 Vídeo</button>' : ''}${e.f ? '<button data-modo="real">📷 Fotos</button>' : ''}<button data-modo="anim">🧍 Animación</button></div>
     <div class="stage" id="stage"></div>
     <div class="leg" id="leyenda"><span><i style="background:#ff2d3d"></i>Músculo que trabajas</span><span><i style="background:#6b7385"></i>Hasta dónde llega el movimiento</span><span><i class="dot"></i>Recorrido</span></div>
+    <div class="musc"><div class="mapa">${MapaMusculos.dibujo(e.mp, e.ms)}</div>
+      <div class="mtx"><div class="lbl" style="margin-top:0">Músculos que trabajas</div>
+      <div><span class="mk p"></span><b>Principal:</b> ${e.mp.map(m => MapaMusculos.ES[m] || m).join(', ')}</div>
+      ${e.ms.length ? `<div><span class="mk s"></span><b>También:</b> ${e.ms.map(m => MapaMusculos.ES[m] || m).join(', ')}</div>` : ''}</div></div>
     ${extra}
     <div class="lbl">Cómo se hace</div><ol class="steps">${e.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
     <div class="lbl">Errores a evitar</div><ul class="errs">${e.e.map(x => `<li>⚠️ ${esc(x)}</li>`).join('')}</ul>
@@ -468,7 +483,14 @@ function verEjercicio(id, ctx) {
     Muneco.stopAll(); pl = null;
     st.innerHTML = '';
     const ley = $('#leyenda');
-    if (modo === 'real') {
+    if (modo === 'video') {
+      st.innerHTML = `<div class="real vid"><video src="https://wger.de/media/exercise-video/${e.v}" autoplay muted loop playsinline preload="auto"></video><div class="carga">Cargando vídeo…</div></div><div class="cred">Vídeo: Goulart · <a href="https://wger.de" target="_blank" rel="noopener">wger.de</a> · CC BY-SA 4.0${e.p === 'c' ? ' · se muestra la versión con pesas o máquina' : ''}</div>`;
+      const vd = st.querySelector('video');
+      vd.playbackRate = vel;
+      vd.addEventListener('playing', () => { const c = st.querySelector('.carga'); if (c) c.remove(); });
+      vd.addEventListener('error', () => { const c = st.querySelector('.carga'); if (c) c.textContent = 'No se pudo cargar el vídeo. Prueba con 📷 Fotos o 🧍 Animación.'; });
+      ley.hidden = true;
+    } else if (modo === 'real') {
       st.innerHTML = `<div class="real" style="--d:${(2.6 / vel).toFixed(2)}s"><img src="/fotos/${e.f}-0.webp" alt="${esc(e.n)}: posición inicial"><img class="b" src="/fotos/${e.f}-1.webp" alt="${esc(e.n)}: posición final"><span class="fase a">Inicio</span><span class="fase b">Final</span></div><div class="cred">Fotos: Free Exercise DB · dominio público</div>`;
       ley.hidden = true;
     } else {
@@ -484,10 +506,12 @@ function verEjercicio(id, ctx) {
       vel = +b.dataset.sp; ctl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
       if (pl) { pl.speed = vel; pl.t0 = performance.now(); }
       const r = st.querySelector('.real'); if (r) r.style.setProperty('--d', (2.6 / vel).toFixed(2) + 's');
+      const vd = st.querySelector('video'); if (vd) vd.playbackRate = vel;
     });
   }
-  mostrar(e.f ? 'real' : 'anim');
-  sh.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => { sh.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('on', x === b)); mostrar(b.dataset.modo); }));
+  const inicial = e.v ? 'video' : e.f ? 'real' : 'anim';
+  sh.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('on', b.dataset.modo === inicial); b.addEventListener('click', () => { sh.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('on', x === b)); mostrar(b.dataset.modo); }); });
+  mostrar(inicial);
 }
 
 function cambiar(di, j) {
