@@ -89,6 +89,19 @@ h2{font-size:17px;margin:18px 2px 8px}
 .stage{background:#12151b;border-radius:18px;overflow:hidden;position:relative}
 .stage svg{display:block;width:100%}
 .mus{opacity:.62}
+.thumb img.ph{width:100%;height:100%;object-fit:cover;display:block}
+.modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin-bottom:8px}
+.modo button{padding:9px 4px;border-radius:9px;font-weight:700;font-size:13px;color:var(--mu)}
+.modo button.on{background:var(--card2);color:var(--tx)}
+.real{position:relative;aspect-ratio:3/2;background:#000}
+.real img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.real img.b{animation:alt var(--d,2.6s) ease-in-out infinite}
+@keyframes alt{0%,30%{opacity:0}50%,80%{opacity:1}100%{opacity:0}}
+.real .fase{position:absolute;left:8px;bottom:8px;background:#000b;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+.real .fase.a{animation:altInv var(--d,2.6s) ease-in-out infinite}
+@keyframes altInv{0%,30%{opacity:1}50%,80%{opacity:0}100%{opacity:1}}
+.real .fase.b{animation:alt var(--d,2.6s) ease-in-out infinite;color:var(--acc)}
+.cred{font-size:10.5px;color:var(--mu);text-align:right;padding:4px 10px 6px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu);margin:8px 2px 0}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .leg i.dot{background:none;border-top:2px dotted var(--acc);border-radius:0;height:0;width:14px;vertical-align:3px}
@@ -331,6 +344,8 @@ function nuevaSemana() {
 // ---------- dibujo ----------
 const THUMB = {};
 function miniatura(id, t = 0.5) {
+  const fe = BY[id] && BY[id].f;
+  if (fe) return `<img class="ph" src="/fotos/${fe}-1.webp" alt="" loading="lazy" decoding="async">`;
   const k = id + t;
   if (!THUMB[k]) { const e = BY[id]; try { THUMB[k] = Muneco.svg(ANIM[e.an[0]](...e.an.slice(1)), t, { aspect: 1.2, musc: MUSC[e.c] }); } catch (er) { THUMB[k] = ''; } }
   return THUMB[k];
@@ -414,6 +429,8 @@ function pintarInfo() {
     <a href="https://researchgate.net/profile/Brad-Schoenfeld/publication/305455324_Dose-response_relationship_between_weekly_resistance_training_volume_and_increases_in_muscle_mass_A_systematic_review_and_meta-analysis" target="_blank" rel="noopener">Schoenfeld y col. · Volumen semanal y masa muscular<small>Más series semanales por músculo, más crecimiento (10 o más funciona mejor).</small></a>
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK566048/" target="_blank" rel="noopener">OMS · Directrices de actividad física<small>Adultos: fuerza de los grandes grupos musculares 2 o más días a la semana y 150–300 min de actividad aeróbica moderada.</small></a>
   </div>
+  <h2>Fotos de los ejercicios</h2>
+  <div class="info src"><a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB<small>Base de datos abierta de ejercicios con fotos de inicio y final de cada movimiento, en dominio público (licencia Unlicense).</small></a></div>
   <h2>Antes de empezar</h2>
   <div class="info"><p>Si tienes alguna lesión, problema de salud o hace mucho que no entrenas, consulta antes con un profesional. Si un ejercicio te duele (dolor, no cansancio), páralo y cámbialo por otro con 🔁.</p></div>
   <div class="btns"><button class="btn" id="bOut">Cerrar sesión</button></div>
@@ -438,19 +455,39 @@ function verEjercicio(id, ctx) {
   } else if (e.c !== 'cardio') { ds = dosis(S.lugar, S.obj, e.c, e.iso); sets = 3; }
   if (ds) extra = `<div class="dose"><div><b>${sets}</b><small>series</small></div><div><b>${ds.r}</b><small>${e.iso ? 'aguantando' : 'repeticiones'}</small></div><div><b>${ds.d}</b><small>descanso</small></div></div>`;
   abrir(`<h3>${esc(e.n)}</h3><div class="sub">${esc(e.m)}</div>
+    ${e.f ? '<div class="modo"><button data-modo="real" class="on">🎥 Persona real</button><button data-modo="anim">🧍 Animación con músculos</button></div>' : ''}
     <div class="stage" id="stage"></div>
-    <div class="leg"><span><i style="background:#ff2d3d"></i>Músculo que trabajas</span><span><i style="background:#6b7385"></i>Hasta dónde llega el movimiento</span><span><i class="dot"></i>Recorrido</span></div>
+    <div class="leg" id="leyenda"><span><i style="background:#ff2d3d"></i>Músculo que trabajas</span><span><i style="background:#6b7385"></i>Hasta dónde llega el movimiento</span><span><i class="dot"></i>Recorrido</span></div>
     ${extra}
     <div class="lbl">Cómo se hace</div><ol class="steps">${e.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
     <div class="lbl">Errores a evitar</div><ul class="errs">${e.e.map(x => `<li>⚠️ ${esc(x)}</li>`).join('')}</ul>
     ${ctx && ctx.d != null ? `<div class="btns"><button class="btn" data-cam="${ctx.d}:${ctx.j}">🔁 Cambiar por otro</button><button class="btn pri" data-cerrar>Entendido</button></div>` : `<div class="btns"><button class="btn pri" data-cerrar>Entendido</button></div>`}`);
-  const st = $('#stage'), cont = document.createElement('div');
-  st.appendChild(cont);
-  const pl = Muneco.play(cont, animDe(e), { label: e.n, aspect: 1.35, musc: MUSC[e.c], ghost: true, trace: true });
-  const ctl = document.createElement('div'); ctl.className = 'ctl';
-  ctl.innerHTML = '<button data-sp="0.4">Muy lento</button><button data-sp="0.7">Lento</button><button data-sp="1" class="on">Normal</button>';
-  st.appendChild(ctl);
-  ctl.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; pl.speed = +b.dataset.sp; pl.t0 = performance.now(); ctl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  const st = $('#stage');
+  let vel = 1, pl = null;
+  function mostrar(modo) {
+    Muneco.stopAll(); pl = null;
+    st.innerHTML = '';
+    const ley = $('#leyenda');
+    if (modo === 'real') {
+      st.innerHTML = `<div class="real" style="--d:${(2.6 / vel).toFixed(2)}s"><img src="/fotos/${e.f}-0.webp" alt="${esc(e.n)}: posición inicial"><img class="b" src="/fotos/${e.f}-1.webp" alt="${esc(e.n)}: posición final"><span class="fase a">Inicio</span><span class="fase b">Final</span></div><div class="cred">Fotos: Free Exercise DB · dominio público</div>`;
+      ley.hidden = true;
+    } else {
+      const cont = document.createElement('div'); st.appendChild(cont);
+      pl = Muneco.play(cont, animDe(e), { label: e.n, aspect: 1.35, musc: MUSC[e.c], ghost: true, trace: true });
+      pl.speed = vel; ley.hidden = false;
+    }
+    const ctl = document.createElement('div'); ctl.className = 'ctl';
+    ctl.innerHTML = [[0.4, 'Muy lento'], [0.7, 'Lento'], [1, 'Normal']].map(([v, t]) => `<button data-sp="${v}" class="${v === vel ? 'on' : ''}">${t}</button>`).join('');
+    st.appendChild(ctl);
+    ctl.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      vel = +b.dataset.sp; ctl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      if (pl) { pl.speed = vel; pl.t0 = performance.now(); }
+      const r = st.querySelector('.real'); if (r) r.style.setProperty('--d', (2.6 / vel).toFixed(2) + 's');
+    });
+  }
+  mostrar(e.f ? 'real' : 'anim');
+  sh.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => { sh.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('on', x === b)); mostrar(b.dataset.modo); }));
 }
 
 function cambiar(di, j) {
