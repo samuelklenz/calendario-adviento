@@ -56,8 +56,8 @@
     const front = P.v === 'f';
     const perp = [-Math.sin(rad(p.t)), Math.cos(rad(p.t))]; // perpendicular al torso
     // en vista frontal: miembro 0 = izquierda de la pantalla, 1 = derecha
-    const sOff = front ? [add(P.S, perp, 14), add(P.S, perp, -14)] : [P.S, P.S];
-    const hOff = front ? [add(P.H, perp, 8), add(P.H, perp, -8)] : [P.H, P.H];
+    const sOff = front ? [add(P.S, perp, 12), add(P.S, perp, -12)] : [P.S, P.S];
+    const hOff = front ? [add(P.H, perp, 9), add(P.H, perp, -9)] : [P.H, P.H];
     if (front && perp[0] > 0) { sOff.reverse(); hOff.reverse(); }
     P.Sh = sOff; P.Hp = hOff;
     const fs = two(p.f), as = two(p.a), kp = two(p.kp), ep = two(p.ep);
@@ -151,10 +151,11 @@
 
   // ---------- cuerpo con volumen ----------
   const K = {
-    skin: '#e8b08a', skin2: '#b9825f', shirt: 'var(--acc,#ff7a1a)', shirt2: 'color-mix(in srgb,var(--acc,#ff7a1a) 62%,#000)',
-    short: '#2b3346', short2: '#1c2231', shoe: '#f4f6fa', shoe2: '#a9b1c2', sole: '#3a4152', hair: '#2b1d14', musc: '#ff2d3d'
+    skin: '#eab792', skin2: '#bf8a67', top: 'var(--acc,#ff7a1a)', top2: 'color-mix(in srgb,var(--acc,#ff7a1a) 62%,#000)',
+    leg: '#3a2f5e', leg2: '#271f42', shoe: '#f4f6fa', shoe2: '#a9b1c2', sole: '#ff7aa8', hair: '#4a2c1a', hair2: '#3a2214', musc: '#ff2d3d', lip: '#c2575f'
   };
   const f1 = v => v.toFixed(1);
+  const nrmz = v => { const d = Math.hypot(v[0], v[1]) || 1; return [v[0] / d, v[1] / d]; };
   // forma de "cápsula" entre dos puntos con grosores distintos (muslo, brazo...)
   function cap(A, B, rA, rB, fill, extra = '') {
     const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy) || 0.001;
@@ -164,42 +165,52 @@
   }
   const ell = (c, rx, ry, ang, fill, extra = '') => `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${rx}" ry="${ry}" transform="rotate(${f1(ang)} ${f1(c[0])} ${f1(c[1])})" fill="${fill}" ${extra}/>`;
 
+  // pierna con mallas largas y zapatilla
   function leg(L, far, fd, hl) {
-    const sk = far ? K.skin2 : K.skin, sh = far ? K.short2 : K.short;
-    const mid = lerpP(L.a, L.b, 0.5);
-    const fdv = dir(fd), toe = add(L.c, fdv, 10), heel = add(L.c, fdv, -2.5);
+    const lg = far ? K.leg2 : K.leg;
+    const fdv = dir(fd), toe = add(L.c, fdv, 9.5), heel = add(L.c, fdv, -2.5);
     let nrm = [-fdv[1], fdv[0]]; if (nrm[1] < 0) nrm = [-nrm[0], -nrm[1]];
-    let o = cap(L.b, L.c, 5, 3.4, sk) + cap(L.a, L.b, 7.6, 5.2, sk);
-    o += cap(L.a, mid, 8.6, 7, sh);
-    if (hl && hl.thigh) o += cap(L.a, L.b, 7.8, 5.4, K.musc, 'class="mus"');
-    if (hl && hl.shin) o += cap(L.b, L.c, 5, 3.4, K.musc, 'class="mus"');
-    o += cap(heel, toe, 3.7, 3.1, far ? K.shoe2 : K.shoe);
-    o += cap(add(heel, nrm, 2.6), add(toe, nrm, 2.2), 1.2, 1, K.sole);
+    let o = cap(L.b, L.c, 4.7, 3.1, lg) + cap(L.a, L.b, 8, 5, lg);
+    o += circ(add(L.c, nrmz([L.b[0] - L.c[0], L.b[1] - L.c[1]]), 2.5), 2.6, far ? K.skin2 : K.skin);
+    if (hl && hl.thigh) o += cap(L.a, L.b, 7.8, 5, K.musc, 'class="mus"');
+    if (hl && hl.shin) o += cap(L.b, L.c, 4.6, 3.1, K.musc, 'class="mus"');
+    o += cap(heel, toe, 3.5, 2.9, far ? K.shoe2 : K.shoe);
+    o += cap(add(heel, nrm, 2.5), add(toe, nrm, 2.1), 1.1, 0.9, K.sole);
     return o;
   }
+  // brazo al aire (top de tirantes)
   function arm(A, far, hl) {
     const sk = far ? K.skin2 : K.skin;
-    let o = cap(A.b, A.c, 3.8, 2.9, sk) + cap(A.a, A.b, 5.2, 3.9, sk);
-    if (hl && hl.upper) o += cap(A.a, A.b, 5.2, 3.9, K.musc, 'class="mus"');
-    o += cap(A.a, lerpP(A.a, A.b, 0.42), 5.8, 4.8, far ? K.shirt2 : K.shirt);
-    o += circ(A.c, 3.4, sk);
+    let o = cap(A.b, A.c, 3.3, 2.5, sk) + cap(A.a, A.b, 4.6, 3.4, sk);
+    if (hl && hl.upper) o += cap(A.a, A.b, 4.6, 3.4, K.musc, 'class="mus"');
+    o += circ(A.c, 3, sk);
     return o;
   }
+  // cabeza con coleta que cuelga hacia atrás
   function head(P, fwdAng, front, up) {
     const c = P.Hd;
-    let o = cap(P.S, lerpP(P.S, c, 0.55), 3.6, 3.4, K.skin);
-    o += circ(c, 9.5, K.skin);
+    let o = cap(P.S, lerpP(P.S, c, 0.55), 3, 2.8, K.skin);
     if (front) {
-      o += `<path d="M${f1(c[0] - 9.6)} ${f1(c[1] - 1)}A9.6 9.6 0 0 1 ${f1(c[0] + 9.6)} ${f1(c[1] - 1)}Q${f1(c[0])} ${f1(c[1] - 6)} ${f1(c[0] - 9.6)} ${f1(c[1] - 1)}Z" fill="${K.hair}"/>`;
-      o += circ([c[0] - 3.2, c[1] + 1], 1.1, '#2a2a2a') + circ([c[0] + 3.2, c[1] + 1], 1.1, '#2a2a2a');
+      o += cap(add(c, [-7, -2]), add(c, [-8.5, 11]), 3.2, 2.2, K.hair2) + cap(add(c, [7, -2]), add(c, [8.5, 11]), 3.2, 2.2, K.hair2);
+      o += circ(c, 9, K.skin);
+      o += `<path d="M${f1(c[0] - 9.4)} ${f1(c[1] + 1)}A9.4 9.4 0 0 1 ${f1(c[0] + 9.4)} ${f1(c[1] + 1)}Q${f1(c[0] + 3)} ${f1(c[1] - 6)} ${f1(c[0])} ${f1(c[1] - 4)}Q${f1(c[0] - 3)} ${f1(c[1] - 6)} ${f1(c[0] - 9.4)} ${f1(c[1] + 1)}Z" fill="${K.hair}"/>`;
+      o += circ([c[0] - 3.1, c[1] + 1.2], 1.05, '#2a2a2a') + circ([c[0] + 3.1, c[1] + 1.2], 1.05, '#2a2a2a');
+      o += ell([c[0], c[1] + 5], 1.8, 0.8, 0, K.lip);
     } else {
-      // pelo: casquete por arriba y por detrás de la cabeza
-      const a0 = rad(up - 115), a1 = rad(up + 55), r = 10;
+      const back = dir(fwdAng + 180), upv = dir(up);
+      const anchor = add(add(c, back, 7), upv, 3.5);
+      const pdir = nrmz(add([back[0] * 0.55, back[1] * 0.55], [0, 1], 0.9));
+      const end = add(anchor, pdir, 16);
+      o += cap(anchor, lerpP(anchor, end, 0.5), 3.6, 3.1, K.hair2) + cap(lerpP(anchor, end, 0.5), end, 3.1, 1.4, K.hair2);
+      o += circ(c, 9, K.skin);
+      const a0 = rad(up - 120), a1 = rad(up + 60), r = 9.6;
       const p0 = add(c, [Math.cos(a0), Math.sin(a0)], r), p1 = add(c, [Math.cos(a1), Math.sin(a1)], r);
-      const inner = add(c, dir(up), 2.5);
+      const inner = add(c, dir(up), 2);
       o += `<path d="M${f1(p0[0])} ${f1(p0[1])}A${r} ${r} 0 0 1 ${f1(p1[0])} ${f1(p1[1])}Q${f1(inner[0])} ${f1(inner[1])} ${f1(p0[0])} ${f1(p0[1])}Z" fill="${K.hair}"/>`;
-      o += circ(add(add(c, dir(fwdAng), 4.6), dir(up), 1.2), 1.15, '#2a2a2a');
-      o += circ(add(add(c, dir(fwdAng), -1.5), dir(up), -0.5), 2.1, K.skin2, 'opacity=".8"');
+      o += circ(anchor, 2.1, K.top);
+      const eye = add(add(c, dir(fwdAng), 4.4), upv, 1.4);
+      o += circ(eye, 1.05, '#2a2a2a') + ln(add(eye, upv, 1.2), add(add(eye, upv, 2), dir(fwdAng), 1.6), 0.7, '#2a2a2a');
+      o += circ(add(add(c, dir(fwdAng), 7.6), upv, -4.2), 1, K.lip);
     }
     return o;
   }
@@ -215,33 +226,43 @@
     const hl = {}; (opts.musc || []).forEach(k => { hl[k] = true; });
     const fwdAng = p.t + 90;
     const fwd = dir(fwdAng), up = dir(p.t);
+    const tl = Math.hypot(P.S[0] - P.H[0], P.S[1] - P.H[1]) || 1;
+    const at = f => lerpP(P.H, P.S, f);
     let o = '';
     if (!front) {
       o += leg(P.legs[1], true, P.fd[1], null);
       o += arm(P.arms[1], true, null);
-      // torso de lado: pecho delante, espalda detrás
-      const chestC = add(lerpP(P.H, P.S, 0.7), fwd, 2.5);
-      o += cap(P.H, P.S, 8.4, 8.8, K.shirt);
-      o += ell(chestC, 9, 7.2, p.t + 90, K.shirt);
-      if (hl.chest) o += ell(add(chestC, fwd, 2), 6.5, 5.5, p.t + 90, K.musc, 'class="mus"');
-      if (hl.back) o += ell(add(lerpP(P.H, P.S, 0.62), fwd, -4), 9, 4, p.t, K.musc, 'class="mus"');
-      if (hl.abs) o += ell(add(lerpP(P.H, P.S, 0.33), fwd, 4), 7, 3.6, p.t, K.musc, 'class="mus"');
-      o += cap(add(P.H, up, -2), add(P.H, up, 6), 9, 8.6, K.short);
-      if (hl.glute) o += circ(add(P.H, fwd, -3.5), 6.5, K.musc, 'class="mus"');
+      // tronco: cadera ancha, cintura estrecha, hombros finos
+      const W = at(0.42);
+      o += cap(P.H, W, 8.6, 6.4, K.skin) + cap(W, P.S, 6.4, 7.2, K.skin);
+      // top deportivo
+      o += cap(at(0.58), P.S, 6.8, 7.4, K.top);
+      o += ell(add(at(0.72), fwd, 3.2), 5.4, 5, p.t + 90, K.top);
+      if (hl.chest) o += ell(add(at(0.72), fwd, 3.6), 4.8, 4.4, p.t + 90, K.musc, 'class="mus"');
+      if (hl.back) o += ell(add(at(0.66), fwd, -3.5), 8, 3.4, p.t, K.musc, 'class="mus"');
+      if (hl.abs) o += ell(add(at(0.33), fwd, 3.6), 6, 3.2, p.t, K.musc, 'class="mus"');
+      // mallas de tiro alto y glúteo
+      o += cap(add(P.H, up, -3), add(P.H, up, 8), 9, 7.4, K.leg);
+      o += circ(add(add(P.H, fwd, -4), up, -1), 6.6, K.leg);
+      if (hl.glute) o += circ(add(add(P.H, fwd, -4), up, -1), 6.4, K.musc, 'class="mus"');
       o += head(P, fwdAng + ((p.hd != null ? p.hd : p.t) - p.t), false, p.hd != null ? p.hd : p.t);
       o += leg(P.legs[0], false, P.fd[0], hl);
-      if (hl.shoulder) o += circ(P.S, 6.5, K.musc, 'class="mus"');
+      if (hl.shoulder) o += circ(P.S, 5.6, K.musc, 'class="mus"');
       o += arm(P.arms[0], false, hl);
-      if (hl.shoulder) o += circ(P.S, 5.6, K.musc, 'class="mus" opacity=".55"');
+      if (hl.shoulder) o += circ(P.S, 4.8, K.musc, 'class="mus" opacity=".55"');
     } else {
       const [s0, s1] = P.Sh, [h0, h1] = P.Hp;
+      const mid = at(0.45), wx = 8;
       o += leg(P.legs[0], false, P.fd[0], hl) + leg(P.legs[1], false, P.fd[1], hl);
-      o += `<path d="M${f1(s0[0])} ${f1(s0[1] - 3)}L${f1(s1[0])} ${f1(s1[1] - 3)}Q${f1(s1[0] + 2)} ${f1(s1[1] + 8)} ${f1(h1[0] + 2)} ${f1(h1[1])}L${f1(h0[0] - 2)} ${f1(h0[1])}Q${f1(s0[0] - 2)} ${f1(s0[1] + 8)} ${f1(s0[0])} ${f1(s0[1] - 3)}Z" fill="${K.shirt}" stroke="${K.shirt}" stroke-width="6" stroke-linejoin="round"/>`;
-      if (hl.chest) o += ell(add(lerpP(P.H, P.S, 0.72), [-6, 0]), 6, 4.5, 0, K.musc, 'class="mus"') + ell(add(lerpP(P.H, P.S, 0.72), [6, 0]), 6, 4.5, 0, K.musc, 'class="mus"');
-      if (hl.abs || hl.back) o += ell(lerpP(P.H, P.S, 0.35), 6, 8, 0, K.musc, 'class="mus"');
-      o += `<path d="M${f1(h0[0] - 4)} ${f1(h0[1] - 5)}L${f1(h1[0] + 4)} ${f1(h1[1] - 5)}L${f1(h1[0] + 5)} ${f1(h1[1] + 9)}L${f1(h0[0] - 5)} ${f1(h0[1] + 9)}Z" fill="${K.short}" stroke="${K.short}" stroke-width="3" stroke-linejoin="round"/>`;
+      // silueta en reloj de arena: hombros, cintura, cadera
+      o += `<path d="M${f1(s0[0] + 2)} ${f1(s0[1] - 2)}L${f1(s1[0] - 2)} ${f1(s1[1] - 2)}Q${f1(mid[0] + wx + 3)} ${f1(mid[1] - 8)} ${f1(mid[0] + wx)} ${f1(mid[1])}Q${f1(h1[0] + 6)} ${f1(h1[1] - 4)} ${f1(h1[0] + 5)} ${f1(h1[1] + 2)}L${f1(h0[0] - 5)} ${f1(h0[1] + 2)}Q${f1(h0[0] - 6)} ${f1(h0[1] - 4)} ${f1(mid[0] - wx)} ${f1(mid[1])}Q${f1(mid[0] - wx - 3)} ${f1(mid[1] - 8)} ${f1(s0[0] + 2)} ${f1(s0[1] - 2)}Z" fill="${K.skin}" stroke="${K.skin}" stroke-width="5" stroke-linejoin="round"/>`;
+      const tb = at(0.6);
+      o += `<path d="M${f1(s0[0] + 3)} ${f1(s0[1])}L${f1(s1[0] - 3)} ${f1(s1[1])}L${f1(tb[0] + wx + 1)} ${f1(tb[1])}L${f1(tb[0] - wx - 1)} ${f1(tb[1])}Z" fill="${K.top}" stroke="${K.top}" stroke-width="4" stroke-linejoin="round"/>`;
+      if (hl.chest) o += ell(add(at(0.74), [-5, 0]), 4.5, 3.6, 0, K.musc, 'class="mus"') + ell(add(at(0.74), [5, 0]), 4.5, 3.6, 0, K.musc, 'class="mus"');
+      if (hl.abs || hl.back) o += ell(at(0.35), 5, 7, 0, K.musc, 'class="mus"');
+      o += `<path d="M${f1(h0[0] - 5)} ${f1(h0[1] - 6)}L${f1(h1[0] + 5)} ${f1(h1[1] - 6)}L${f1(h1[0] + 6)} ${f1(h1[1] + 9)}L${f1(h0[0] - 6)} ${f1(h0[1] + 9)}Z" fill="${K.leg}" stroke="${K.leg}" stroke-width="3" stroke-linejoin="round"/>`;
       o += head(P, fwdAng, true, p.t);
-      if (hl.shoulder) o += circ(s0, 6.5, K.musc, 'class="mus"') + circ(s1, 6.5, K.musc, 'class="mus"');
+      if (hl.shoulder) o += circ(s0, 5.6, K.musc, 'class="mus"') + circ(s1, 5.6, K.musc, 'class="mus"');
       o += arm(P.arms[0], false, hl) + arm(P.arms[1], false, hl);
     }
     return o;
