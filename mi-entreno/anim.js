@@ -190,7 +190,13 @@
   function head(P, fwdAng, front, up) {
     const c = P.Hd;
     let o = cap(P.S, lerpP(P.S, c, 0.55), 3, 2.8, K.skin);
-    if (front) {
+    if (front && up > 0) {
+      // inclinada hacia delante: se ve la coronilla y un poco de la cara
+      o += circ(c, 9, K.hair);
+      o += ell([c[0], c[1] + 4.5], 6.2, 4.2, 0, K.skin);
+      o += circ([c[0] - 2.6, c[1] + 3.6], 0.95, '#2a2a2a') + circ([c[0] + 2.6, c[1] + 3.6], 0.95, '#2a2a2a');
+      o += cap([c[0], c[1] - 8], [c[0], c[1] - 15], 3, 1.6, K.hair2) + circ([c[0], c[1] - 8.5], 2, K.top);
+    } else if (front) {
       o += cap(add(c, [-7, -2]), add(c, [-8.5, 11]), 3.2, 2.2, K.hair2) + cap(add(c, [7, -2]), add(c, [8.5, 11]), 3.2, 2.2, K.hair2);
       o += circ(c, 9, K.skin);
       o += `<path d="M${f1(c[0] - 9.4)} ${f1(c[1] + 1)}A9.4 9.4 0 0 1 ${f1(c[0] + 9.4)} ${f1(c[1] + 1)}Q${f1(c[0] + 3)} ${f1(c[1] - 6)} ${f1(c[0])} ${f1(c[1] - 4)}Q${f1(c[0] - 3)} ${f1(c[1] - 6)} ${f1(c[0] - 9.4)} ${f1(c[1] + 1)}Z" fill="${K.hair}"/>`;
