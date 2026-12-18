@@ -7,6 +7,7 @@
 <meta name="description" content="Tu plan de entrenamiento semanal para el gym o en casa, de volumen o de definición, con cada ejercicio explicado.">
 <meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="/manifest.json">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,6 +94,10 @@ h2{font-size:17px;margin:18px 2px 8px}
 .modo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin-bottom:8px}
 .modo button{padding:9px 4px;border-radius:9px;font-weight:700;font-size:13px;color:var(--mu)}
 .modo button.on{background:var(--card2);color:var(--tx)}
+.c3d{width:100%;touch-action:none}.c3d canvas{display:block}
+.cargando{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;font-weight:600}
+.sexo3d{position:absolute;bottom:8px;left:8px;display:flex;gap:4px;background:rgba(10,12,18,.7);border-radius:10px;padding:3px;z-index:2}.sexo3d button{padding:6px 9px;border-radius:8px;font-size:12px;font-weight:700;color:var(--mu)}.sexo3d button.on{background:var(--acc);color:#111}
+.gira{position:absolute;bottom:12px;right:10px;font-size:11px;color:#c9d0de;background:rgba(10,12,18,.6);padding:4px 8px;border-radius:8px;pointer-events:none}
 .real{position:relative;aspect-ratio:3/2;background:#000}
 .real img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .real img.b{animation:alt var(--d,2.6s) ease-in-out infinite}
@@ -207,6 +212,9 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 <div class="full" id="wiz">
   <div class="box">
     <div class="hero"><div class="logo">M</div><h2 id="wTit">Vamos a crear tu plan</h2><p>Con esto la app reparte los ejercicios de la semana.</p></div>
+    <div class="q">¿Eres chica o chico?</div>
+    <div class="qs">Para que las animaciones muestren a una chica o a un chico.</div>
+    <div class="pick c2" id="wSexo"><button data-v="m">👩 Chica</button><button data-v="h">👨 Chico</button></div>
     <div class="q">¿Cuántos días a la semana vas a entrenar?</div>
     <div class="pick c3" id="wDias"></div>
     <div class="q">¿Cuánto tiempo tienes cada día?</div>
@@ -360,6 +368,7 @@ function miniatura(id, t = 0.5) {
   return THUMB[k];
 }
 const animDe = e => ANIM[e.an[0]](...e.an.slice(1));
+const TRES_D = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 function duracion(d) {
   const per = SET_MIN[key()];
   return Math.round(CALENT + d.items.reduce((a, i) => a + i.sets * per, 0) + (d.cardio ? d.cardio.min : 0));
@@ -368,6 +377,7 @@ const horas = m => m < 60 ? m + ' min' : (Math.floor(m / 60) + ' h' + (m % 60 ? 
 
 let abiertos = new Set([0]);
 function pintar() {
+  Muneco.sexo = S.sexo || 'm';
   document.body.classList.toggle('def', S.obj === 'def');
   document.querySelectorAll('#segLugar button').forEach(b => b.classList.toggle('on', b.dataset.v === S.lugar));
   document.querySelectorAll('#segObj button').forEach(b => b.classList.toggle('on', b.dataset.v === S.obj));
@@ -439,7 +449,7 @@ function pintarInfo() {
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK566048/" target="_blank" rel="noopener">OMS · Directrices de actividad física<small>Adultos: fuerza de los grandes grupos musculares 2 o más días a la semana y 150–300 min de actividad aeróbica moderada.</small></a>
   </div>
   <h2>Fotos de los ejercicios</h2>
-  <div class="info src"><a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB<small>Base de datos abierta de ejercicios con fotos de inicio y final de cada movimiento, en dominio público (licencia Unlicense).</small></a></div>
+  <div class="info src"><a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB<small>Base de datos abierta de ejercicios con fotos de inicio y final de cada movimiento, en dominio público (licencia Unlicense).</small></a><a href="https://threejs.org/" target="_blank" rel="noopener">Personas 3D: three.js y Mixamo<small>Los muñecos 3D (chica y chico) son personajes de Mixamo (Adobe) y se mueven con three.js. Puedes girarlos arrastrando con el dedo.</small></a></div>
   <h2>Vídeos</h2>
   <div class="info"><p>Los vídeos son tutoriales cortos de técnica en español publicados en YouTube por sus autores (sobre todo el canal <a href="https://www.youtube.com/channel/UCBhk0wiI7HzF3kg-WLYXgoQ" target="_blank" rel="noopener">Vitar Club</a>). Se ven dentro de la app con el reproductor de YouTube y necesitan internet.</p></div>
   <h2>Antes de empezar</h2>
@@ -451,8 +461,9 @@ function pintarInfo() {
 
 // ---------- hojas ----------
 const ov = $('#ov'), sh = $('#sheet');
-function abrir(html) { Muneco.stopAll(); sh.innerHTML = '<div class="grab"></div>' + html; ov.classList.add('on'); sh.scrollTop = 0; }
-function cerrar() { ov.classList.remove('on'); Muneco.stopAll(); }
+function para3D() { if (window.P3cur) { window.P3cur.destroy(); window.P3cur = null; } }
+function abrir(html) { Muneco.stopAll(); para3D(); sh.innerHTML = '<div class="grab"></div>' + html; ov.classList.add('on'); sh.scrollTop = 0; }
+function cerrar() { ov.classList.remove('on'); Muneco.stopAll(); para3D(); }
 ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
 
@@ -466,7 +477,7 @@ function verEjercicio(id, ctx) {
   } else if (e.c !== 'cardio') { ds = dosis(S.lugar, S.obj, e.c, e.iso); sets = 3; }
   if (ds) extra = `<div class="dose"><div><b>${sets}</b><small>series</small></div><div><b>${ds.r}</b><small>${e.iso ? 'aguantando' : 'repeticiones'}</small></div><div><b>${ds.d}</b><small>descanso</small></div></div>`;
   abrir(`<h3>${esc(e.n)}</h3><div class="sub">${esc(e.m)}</div>
-    ${e.f ? '<div class="modo"><button data-modo="anim">🏃‍♀️ Animación</button><button data-modo="real">📷 Fotos reales</button></div>' : ''}
+    <div class="modo">${TRES_D ? '<button data-modo="3d">🧍 Persona 3D</button>' : ''}<button data-modo="anim">✏️ Dibujo</button>${e.f ? '<button data-modo="real">📷 Fotos</button>' : ''}</div>
     <div class="stage" id="stage"></div>
     <div class="leg" id="leyenda"><span><i style="background:#ff2d3d"></i>Músculo que trabajas</span><span><i style="background:#6b7385"></i>Hasta dónde llega el movimiento</span><span><i class="dot"></i>Recorrido</span></div>
     ${e.yt ? `<div class="ytl"><a href="https://www.youtube.com/watch?v=${e.yt}" target="_blank" rel="noopener">▶ ¿Quieres verlo explicado en vídeo? Abrir en YouTube</a></div>` : ''}
@@ -479,12 +490,27 @@ function verEjercicio(id, ctx) {
     <div class="lbl">Errores a evitar</div><ul class="errs">${e.e.map(x => `<li>⚠️ ${esc(x)}</li>`).join('')}</ul>
     ${ctx && ctx.d != null ? `<div class="btns"><button class="btn" data-cam="${ctx.d}:${ctx.j}">🔁 Cambiar por otro</button><button class="btn pri" data-cerrar>Entendido</button></div>` : `<div class="btns"><button class="btn pri" data-cerrar>Entendido</button></div>`}`);
   const st = $('#stage');
-  let vel = 1, pl = null;
+  let vel = 1, pl = null, p3 = null;
   function mostrar(modo) {
     Muneco.stopAll(); pl = null;
+    if (p3) { p3.destroy && p3.destroy(); p3 = null; }
     st.innerHTML = '';
     const ley = $('#leyenda');
-    if (modo === 'real') {
+    if (modo === '3d') {
+      ley.hidden = true;
+      const cont = document.createElement('div'); st.appendChild(cont);
+      const anv = animDe(e);
+      const sx = document.createElement('div'); sx.className = 'sexo3d';
+      sx.innerHTML = `<button data-sx="m" class="${(S.sexo || 'm') === 'm' ? 'on' : ''}">👩 Chica</button><button data-sx="h" class="${S.sexo === 'h' ? 'on' : ''}">👨 Chico</button>`;
+      st.appendChild(sx);
+      const gi = document.createElement('span'); gi.className = 'gira'; gi.textContent = '👆 Arrastra para girar'; st.appendChild(gi);
+      sx.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.dataset.sx === (S.sexo || 'm')) return; S.sexo = b.dataset.sx; Muneco.sexo = S.sexo; guardar(); mostrar('3d'); });
+      import('/anim3d.js').then(() => {
+        if (!cont.isConnected) return;
+        p3 = window.P3cur = Anim3D.montar(cont, anv, { sexo: S.sexo || 'm' }); p3.speed = vel;
+        p3.listo.catch(() => { const b = sh.querySelector('[data-modo="anim"]'); if (b && cont.isConnected) b.click(); });
+      }).catch(() => { const b = sh.querySelector('[data-modo="anim"]'); if (b) b.click(); });
+    } else if (modo === 'real') {
       st.innerHTML = `<div class="real" style="--d:${(2.6 / vel).toFixed(2)}s"><img src="/fotos/${e.f}-0.webp" alt="${esc(e.n)}: posición inicial"><img class="b" src="/fotos/${e.f}-1.webp" alt="${esc(e.n)}: posición final"><span class="fase a">Inicio</span><span class="fase b">Final</span></div><div class="cred">Fotos: Free Exercise DB · dominio público</div>`;
       ley.hidden = true;
     } else {
@@ -501,11 +527,12 @@ function verEjercicio(id, ctx) {
       const b = ev.target.closest('button'); if (!b) return;
       vel = +b.dataset.sp; ctl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
       if (pl) { pl.speed = vel; pl.t0 = performance.now(); }
+      if (p3) { p3.speed = vel; p3.t0 = performance.now(); }
       const r = st.querySelector('.real'); if (r) r.style.setProperty('--d', (2.6 / vel).toFixed(2) + 's');
       const vd = st.querySelector('video'); if (vd) vd.playbackRate = vel;
     });
   }
-  const inicial = 'anim';
+  const inicial = TRES_D ? '3d' : 'anim';
   sh.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('on', b.dataset.modo === inicial); b.addEventListener('click', () => { sh.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('on', x === b)); mostrar(b.dataset.modo); }); });
   mostrar(inicial);
 }
@@ -566,8 +593,8 @@ $('#bCfg').addEventListener('click', () => asistente(false));
 // ---------- asistente ----------
 let W = {};
 function asistente(primera) {
-  W = { dias: S.cfg ? S.cfg.dias : null, min: S.cfg ? S.cfg.min : null, lugar: primera ? null : S.lugar, obj: primera ? null : S.obj };
-  $('#wTit').textContent = primera ? 'Vamos a crear tu plan' : 'Cambiar días y tiempo';
+  W = { dias: S.cfg ? S.cfg.dias : null, min: S.cfg ? S.cfg.min : null, lugar: primera ? null : S.lugar, obj: primera ? null : S.obj, sexo: S.sexo || null };
+  $('#wTit').textContent = primera ? 'Vamos a crear tu plan' : 'Cambiar tus datos';
   $('#wFirst').hidden = !primera; $('#wCancel').hidden = primera;
   $('#wGo').textContent = primera ? 'Crear mi plan' : 'Guardar';
   $('#wDias').innerHTML = DIAS_OPC.map(d => `<button data-v="${d}">${d}<small>${d === 1 ? 'día' : 'días'}</small></button>`).join('');
@@ -579,18 +606,19 @@ function wPint() {
   document.querySelectorAll('#wMin button').forEach(b => b.classList.toggle('on', +b.dataset.v === W.min));
   document.querySelectorAll('#wLugar button').forEach(b => b.classList.toggle('on', b.dataset.v === W.lugar));
   document.querySelectorAll('#wObj button').forEach(b => b.classList.toggle('on', b.dataset.v === W.obj));
-  $('#wGo').disabled = !(W.dias && W.min && W.lugar && W.obj);
+  document.querySelectorAll('#wSexo button').forEach(b => b.classList.toggle('on', b.dataset.v === W.sexo));
+  $('#wGo').disabled = !(W.dias && W.min && W.lugar && W.obj && W.sexo);
 }
 $('#wiz').addEventListener('click', e => {
   const b = e.target.closest('.pick button'); if (!b) return;
   const p = b.parentElement.id, v = b.dataset.v;
-  if (p === 'wDias') W.dias = +v; else if (p === 'wMin') W.min = +v; else if (p === 'wLugar') W.lugar = v; else if (p === 'wObj') W.obj = v;
+  if (p === 'wDias') W.dias = +v; else if (p === 'wMin') W.min = +v; else if (p === 'wLugar') W.lugar = v; else if (p === 'wObj') W.obj = v; else if (p === 'wSexo') W.sexo = v;
   wPint();
 });
 $('#wCancel').addEventListener('click', () => $('#wiz').classList.remove('on'));
 $('#wGo').addEventListener('click', () => {
   const cambia = !S.cfg || S.cfg.dias !== W.dias || S.cfg.min !== W.min;
-  S.cfg = { dias: W.dias, min: W.min }; S.lugar = W.lugar; S.obj = W.obj;
+  S.cfg = { dias: W.dias, min: W.min }; S.lugar = W.lugar; S.obj = W.obj; S.sexo = W.sexo; Muneco.sexo = S.sexo;
   if (cambia) Object.values(S.plans).forEach(p => { p.hecho = {}; });
   abiertos = new Set([0]);
   guardar(); $('#wiz').classList.remove('on'); pintar(); tab('plan');

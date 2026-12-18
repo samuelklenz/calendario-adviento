@@ -188,35 +188,35 @@
   }
   // cabeza con coleta que cuelga hacia atrás
   function head(P, fwdAng, front, up) {
-    const c = P.Hd;
+    const c = P.Hd, chico = window.Muneco && Muneco.sexo === 'h';
     let o = cap(P.S, lerpP(P.S, c, 0.55), 3, 2.8, K.skin);
     if (front && up > 0) {
       // inclinada hacia delante: se ve la coronilla y un poco de la cara
       o += circ(c, 9, K.hair);
       o += ell([c[0], c[1] + 4.5], 6.2, 4.2, 0, K.skin);
       o += circ([c[0] - 2.6, c[1] + 3.6], 0.95, '#2a2a2a') + circ([c[0] + 2.6, c[1] + 3.6], 0.95, '#2a2a2a');
-      o += cap([c[0], c[1] - 8], [c[0], c[1] - 15], 3, 1.6, K.hair2) + circ([c[0], c[1] - 8.5], 2, K.top);
+      if (!chico) o += cap([c[0], c[1] - 8], [c[0], c[1] - 15], 3, 1.6, K.hair2) + circ([c[0], c[1] - 8.5], 2, K.top);
     } else if (front) {
-      o += cap(add(c, [-7, -2]), add(c, [-8.5, 11]), 3.2, 2.2, K.hair2) + cap(add(c, [7, -2]), add(c, [8.5, 11]), 3.2, 2.2, K.hair2);
+      if (!chico) o += cap(add(c, [-7, -2]), add(c, [-8.5, 11]), 3.2, 2.2, K.hair2) + cap(add(c, [7, -2]), add(c, [8.5, 11]), 3.2, 2.2, K.hair2);
       o += circ(c, 9, K.skin);
       o += `<path d="M${f1(c[0] - 9.4)} ${f1(c[1] + 1)}A9.4 9.4 0 0 1 ${f1(c[0] + 9.4)} ${f1(c[1] + 1)}Q${f1(c[0] + 3)} ${f1(c[1] - 6)} ${f1(c[0])} ${f1(c[1] - 4)}Q${f1(c[0] - 3)} ${f1(c[1] - 6)} ${f1(c[0] - 9.4)} ${f1(c[1] + 1)}Z" fill="${K.hair}"/>`;
       o += circ([c[0] - 3.1, c[1] + 1.2], 1.05, '#2a2a2a') + circ([c[0] + 3.1, c[1] + 1.2], 1.05, '#2a2a2a');
-      o += ell([c[0], c[1] + 5], 1.8, 0.8, 0, K.lip);
+      o += ell([c[0], c[1] + 5], 1.8, 0.8, 0, chico ? K.skin2 : K.lip);
     } else {
       const back = dir(fwdAng + 180), upv = dir(up);
       const anchor = add(add(c, back, 7), upv, 3.5);
       const pdir = nrmz(add([back[0] * 0.55, back[1] * 0.55], [0, 1], 0.9));
       const end = add(anchor, pdir, 16);
-      o += cap(anchor, lerpP(anchor, end, 0.5), 3.6, 3.1, K.hair2) + cap(lerpP(anchor, end, 0.5), end, 3.1, 1.4, K.hair2);
+      if (!chico) o += cap(anchor, lerpP(anchor, end, 0.5), 3.6, 3.1, K.hair2) + cap(lerpP(anchor, end, 0.5), end, 3.1, 1.4, K.hair2);
       o += circ(c, 9, K.skin);
       const a0 = rad(up - 120), a1 = rad(up + 60), r = 9.6;
       const p0 = add(c, [Math.cos(a0), Math.sin(a0)], r), p1 = add(c, [Math.cos(a1), Math.sin(a1)], r);
       const inner = add(c, dir(up), 2);
       o += `<path d="M${f1(p0[0])} ${f1(p0[1])}A${r} ${r} 0 0 1 ${f1(p1[0])} ${f1(p1[1])}Q${f1(inner[0])} ${f1(inner[1])} ${f1(p0[0])} ${f1(p0[1])}Z" fill="${K.hair}"/>`;
-      o += circ(anchor, 2.1, K.top);
+      if (!chico) o += circ(anchor, 2.1, K.top);
       const eye = add(add(c, dir(fwdAng), 4.4), upv, 1.4);
       o += circ(eye, 1.05, '#2a2a2a') + ln(add(eye, upv, 1.2), add(add(eye, upv, 2), dir(fwdAng), 1.6), 0.7, '#2a2a2a');
-      o += circ(add(add(c, dir(fwdAng), 7.6), upv, -4.2), 1, K.lip);
+      o += circ(add(add(c, dir(fwdAng), 7.6), upv, -4.2), 1, chico ? K.skin2 : K.lip);
     }
     return o;
   }
@@ -234,6 +234,7 @@
     const fwd = dir(fwdAng), up = dir(p.t);
     const tl = Math.hypot(P.S[0] - P.H[0], P.S[1] - P.H[1]) || 1;
     const at = f => lerpP(P.H, P.S, f);
+    const chico = Muneco.sexo === 'h';
     let o = '';
     if (!front) {
       o += leg(P.legs[1], true, P.fd[1], null);
@@ -242,8 +243,8 @@
       const W = at(0.42);
       o += cap(P.H, W, 8.6, 6.4, K.skin) + cap(W, P.S, 6.4, 7.2, K.skin);
       // top deportivo
-      o += cap(at(0.58), P.S, 6.8, 7.4, K.top);
-      o += ell(add(at(0.72), fwd, 3.2), 5.4, 5, p.t + 90, K.top);
+      if (chico) o += cap(at(0.1), P.S, 8, 7.8, K.top);
+      else { o += cap(at(0.58), P.S, 6.8, 7.4, K.top); o += ell(add(at(0.72), fwd, 3.2), 5.4, 5, p.t + 90, K.top); }
       if (hl.chest) o += ell(add(at(0.72), fwd, 3.6), 4.8, 4.4, p.t + 90, K.musc, 'class="mus"');
       if (hl.back) o += ell(add(at(0.66), fwd, -3.5), 8, 3.4, p.t, K.musc, 'class="mus"');
       if (hl.abs) o += ell(add(at(0.33), fwd, 3.6), 6, 3.2, p.t, K.musc, 'class="mus"');
@@ -262,7 +263,7 @@
       o += leg(P.legs[0], false, P.fd[0], hl) + leg(P.legs[1], false, P.fd[1], hl);
       // silueta en reloj de arena: hombros, cintura, cadera
       o += `<path d="M${f1(s0[0] + 2)} ${f1(s0[1] - 2)}L${f1(s1[0] - 2)} ${f1(s1[1] - 2)}Q${f1(mid[0] + wx + 3)} ${f1(mid[1] - 8)} ${f1(mid[0] + wx)} ${f1(mid[1])}Q${f1(h1[0] + 6)} ${f1(h1[1] - 4)} ${f1(h1[0] + 5)} ${f1(h1[1] + 2)}L${f1(h0[0] - 5)} ${f1(h0[1] + 2)}Q${f1(h0[0] - 6)} ${f1(h0[1] - 4)} ${f1(mid[0] - wx)} ${f1(mid[1])}Q${f1(mid[0] - wx - 3)} ${f1(mid[1] - 8)} ${f1(s0[0] + 2)} ${f1(s0[1] - 2)}Z" fill="${K.skin}" stroke="${K.skin}" stroke-width="5" stroke-linejoin="round"/>`;
-      const tb = at(0.6);
+      const tb = at(chico ? 0.12 : 0.6);
       o += `<path d="M${f1(s0[0] + 3)} ${f1(s0[1])}L${f1(s1[0] - 3)} ${f1(s1[1])}L${f1(tb[0] + wx + 1)} ${f1(tb[1])}L${f1(tb[0] - wx - 1)} ${f1(tb[1])}Z" fill="${K.top}" stroke="${K.top}" stroke-width="4" stroke-linejoin="round"/>`;
       if (hl.chest) o += ell(add(at(0.74), [-5, 0]), 4.5, 3.6, 0, K.musc, 'class="mus"') + ell(add(at(0.74), [5, 0]), 4.5, 3.6, 0, K.musc, 'class="mus"');
       if (hl.abs || hl.back) o += ell(at(0.35), 5, 7, 0, K.musc, 'class="mus"');
@@ -372,5 +373,5 @@
   }
   function stopAll() { players.clear(); }
 
-  window.Muneco = { svg, play, stopAll, frame, solve, fit };
+  window.Muneco = { svg, play, stopAll, frame, solve, fit, sexo: 'm' };
 })();
